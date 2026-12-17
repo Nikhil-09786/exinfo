@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-Platform = Literal["x", "reddit", "youtube", "instagram", "facebook", "linkedin", "web"]
+Platform = Literal["x", "reddit", "youtube", "instagram", "facebook", "linkedin", "whatsapp", "web"]
 Scope = Literal["global", "platform", "source", "single_item"]
 
 
@@ -13,7 +13,7 @@ class ContentIn(BaseModel):
     platform: Platform = "web"
     source_url: str | None = None
     author: str | None = None
-    content_type: str = "post"
+    content_type: str = Field(default="post", max_length=32)
     title: str | None = Field(default=None, max_length=500)
     text: str = Field(min_length=1, max_length=50_000)
     published_at: datetime | None = None

@@ -1,26 +1,31 @@
-// ExInfo popup. Reads page content ONLY when the user clicks a button (activeTab).
-// No background monitoring, no credentials, no auto-scrolling.
+// ExInfo popup. Nothing runs on a page until you click a button here.
 
 const $ = (id) => document.getElementById(id);
 
 const PLATFORMS = {
   "x.com": "x", "twitter.com": "x", "reddit.com": "reddit", "youtube.com": "youtube",
   "instagram.com": "instagram", "facebook.com": "facebook", "linkedin.com": "linkedin",
+  "web.whatsapp.com": "whatsapp",
 };
 
 function platformFor(url) {
   try {
-    const host = new URL(url).hostname.replace(/^www\.|^m\.|^old\./, "");
-    return PLATFORMS[host] || "web";
+    const u = new URL(url);
+    if (u.hostname === "web.whatsapp.com") return "whatsapp";
+    return PLATFORMS[u.hostname.replace(/^www\.|^m\.|^old\./, "")] || "web";
   } catch { return "web"; }
 }
 
 function status(t) { $("status").textContent = t; }
 
-chrome.storage.local.get("api").then(({ api }) => { if (api) $("api").value = api; });
+chrome.storage.local.get(["api", "limit"]).then(({ api, limit }) => {
+  if (api) $("api").value = api;
+  if (limit) $("limit").value = limit;
+});
 $("api").addEventListener("change", () => chrome.storage.local.set({ api: $("api").value.trim() }));
+$("limit").addEventListener("change", () => chrome.storage.local.set({ limit: Number($("limit").value) }));
 
-// Runs inside the page. Returns plain text only.
+// ---------- any page: send selection / page ----------
 function grab(mode) {
   if (mode === "selection") return { text: String(window.getSelection() || "").trim(), title: document.title };
   const main = document.querySelector("main, article, [role=main]") || document.body;
@@ -28,8 +33,13 @@ function grab(mode) {
   return { text, title: document.title };
 }
 
-async function send(mode) {
+async function activeTab() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return tab;
+}
+
+async function send(mode) {
+  const tab = await activeTab();
   if (!tab?.id || !/^https?:/.test(tab.url || "")) return status("Can't read this page.");
   status("Reading…");
   const [{ result }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: grab, args: [mode] });
@@ -57,3 +67,57 @@ async function send(mode) {
 $("sendSelection").addEventListener("click", () => send("selection"));
 $("sendPage").addEventListener("click", () => send("page"));
 $("openDash").addEventListener("click", () => chrome.tabs.create({ url: $("api").value.trim() }));
+
+// ---------- WhatsApp / Instagram auto-capture ----------
+let tabId = null;
+
+async function ask(msg) {
+  try { return await chrome.tabs.sendMessage(tabId, msg); }
+  catch { $("capStatus").textContent = "Reload this tab once (the extension was installed after it opened)."; return null; }
+}
+
+async function refresh() {
+  const s = await ask({ type: "exinfo:status" });
+  if (!s) return;
+  const where = { wa: "WhatsApp statuses", story: "Instagram stories", feed: "Instagram feed" }[s.mode];
+  $("capTitle").textContent = `Auto-capture · ${where}`;
+  $("capHint").textContent = {
+    wa: "Open Status, click the first status you want, then press Start.",
+    story: "Open the first story, then press Start. It goes through the following ones.",
+    feed: "On your home feed, press Start. It scrolls and captures each post.",
+  }[s.mode];
+  $("capWarn").textContent = s.mode === "feed"
+    ? "Instagram doesn't allow automated scrolling. Keep limits small to avoid your account being limited."
+    : "Friends will see you viewed their " + (s.mode === "wa" ? "status." : "story.")
+      + (s.site === "instagram" ? " Instagram doesn't allow automation — keep limits small." : "");
+  $("capStatus").textContent = `${s.running ? "Running" : "Not running"} · ${s.captured}/${s.limit} · ${s.note}`;
+  $("start").disabled = s.running;
+  $("stop").disabled = !s.running;
+}
+
+(async () => {
+  const tab = await activeTab();
+  const p = tab?.url ? platformFor(tab.url) : "web";
+  if (p !== "whatsapp" && p !== "instagram") return;
+  tabId = tab.id;
+  $("capture").hidden = false;
+  await refresh();
+  setInterval(refresh, 1000);
+})();
+
+$("start").addEventListener("click", async () => {
+  const limit = Math.max(1, Math.min(60, Number($("limit").value) || 20));
+  await ask({ type: "exinfo:start", limit });
+  refresh();
+});
+$("stop").addEventListener("click", async () => { await ask({ type: "exinfo:stop" }); refresh(); });
+$("once").addEventListener("click", async () => {
+  const r = await ask({ type: "exinfo:once" });
+  if (r) $("capStatus").textContent = r.added ? `Captured ${r.added} new item(s).` : "Nothing new on screen.";
+});
+$("outline").addEventListener("click", async () => {
+  const r = await ask({ type: "exinfo:outline" });
+  if (!r) return;
+  await navigator.clipboard.writeText(r.text);
+  $("capStatus").textContent = "Outline copied (structure only, no messages). Use it to update the selectors.";
+});

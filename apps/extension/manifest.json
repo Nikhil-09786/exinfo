@@ -1,9 +1,22 @@
 {
   "manifest_version": 3,
   "name": "ExInfo",
-  "version": "0.1.0",
-  "description": "Send the page or your selected text to ExInfo as clean text. Runs only when you click.",
+  "version": "0.3.0",
+  "description": "Turns pages, WhatsApp statuses and Instagram stories/posts into text in your ExInfo feed. Only runs when you press Start.",
   "action": { "default_popup": "popup.html", "default_title": "ExInfo" },
+  "background": { "service_worker": "background.js" },
   "permissions": ["activeTab", "scripting", "storage"],
-  "host_permissions": ["http://localhost:8000/*"]
+  "host_permissions": [
+    "http://localhost:8000/*",
+    "http://127.0.0.1:8000/*",
+    "https://web.whatsapp.com/*",
+    "https://www.instagram.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://web.whatsapp.com/*", "https://www.instagram.com/*"],
+      "js": ["capture.js"],
+      "run_at": "document_idle"
+    }
+  ]
 }
