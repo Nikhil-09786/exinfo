@@ -1,0 +1,20 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """App settings. Override any value with an environment variable or .env file."""
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    app_name: str = "ExInfo"
+    # SQLite by default so the project runs with zero setup.
+    # For Postgres (docker-compose): postgresql+psycopg://exinfo:exinfo@localhost:5432/exinfo
+    database_url: str = "sqlite:///./exinfo.db"
+    # Comma-separated topics the user cares about; boosts topic relevance.
+    interests: str = "ai,machine learning,internship,career,5g,wireless,hackathon,research"
+    # Origins allowed to call the API (dashboard + Chrome extension).
+    cors_origins: str = "*"
+    seed_mock_data: bool = True
+
+
+settings = Settings()

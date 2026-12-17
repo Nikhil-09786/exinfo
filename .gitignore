@@ -1,0 +1,24 @@
+# secrets
+.env
+*.pem
+*.key
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+*.db
+
+# node
+node_modules/
+dist/
+.next/
+.output/
+.wxt/
+
+# os / editor
+.DS_Store
+.vscode/
+.idea/
