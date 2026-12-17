@@ -39,6 +39,14 @@
     display:flex; justify-content:center; gap:34px; padding:12px; font-size:14px; }
   nav button { border:none; color:var(--dim); cursor:pointer; background:none; }
   nav button.on { color:var(--fg); }
+  .addrow { display:flex; gap:8px; margin:12px 0 4px; flex-wrap:wrap; }
+  .addrow select, .addrow input, .addrow button { padding:9px 10px; }
+  .addrow input { flex:1; min-width:180px; }
+  .addrow button { cursor:pointer; border-color:var(--fg); }
+  .src { padding:12px 0; border-bottom:1px solid var(--line); }
+  .src .err { color:#fff; font-size:13px; margin-top:2px; }
+  .src .err::before { content:"! "; font-weight:700; }
+  #quick { flex-wrap:wrap; margin:6px 0 10px; }
   #toast { position:fixed; bottom:62px; left:50%; transform:translateX(-50%); border:1px solid var(--fg);
     background:#000; padding:8px 14px; border-radius:8px; font-size:13px; display:none; }
 </style>
@@ -62,6 +70,26 @@
     </div>
     <div id="feed"></div>
   </div>
+  <div id="srcView" hidden>
+    <p class="meta">Where ExInfo reads from. New posts are pulled automatically every 30 minutes.</p>
+    <form id="srcForm" class="addrow">
+      <select id="srcType" aria-label="Source type">
+        <option value="reddit|subreddit">Reddit · subreddit</option>
+        <option value="youtube|channel">YouTube · channel</option>
+        <option value="youtube|search">YouTube · topic search</option>
+        <option value="web|rss">Website / blog · RSS feed</option>
+      </select>
+      <input id="srcValue" required>
+      <button type="submit">Add</button>
+    </form>
+    <p class="meta" id="srcHint"></p>
+    <div class="actions" id="quick"><span class="meta">Quick add (no keys needed):</span></div>
+    <div id="sources"></div>
+    <div class="actions" style="margin-top:16px">
+      <button id="syncAll">↻ Sync all now</button>
+      <button id="clearMock">Remove MOCK posts</button>
+    </div>
+  </div>
   <div id="prefView" hidden>
     <p class="meta">What ExInfo has learned. Undo any rule to restore what it pushed down.</p>
     <div id="rules"></div>
@@ -70,6 +98,7 @@
 </main>
 <nav>
   <button data-view="feed" class="on">Home</button>
+  <button data-view="src">Sources</button>
   <button data-view="pref">Preferences</button>
 </nav>
 <div id="toast"></div>
@@ -160,11 +189,63 @@ let deb; document.getElementById("q").addEventListener("input", () => { clearTim
 document.querySelector("nav").addEventListener("click", e => {
   const b = e.target.closest("button[data-view]"); if (!b) return;
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
-  const pref = b.dataset.view === "pref";
-  document.getElementById("feedView").hidden = pref; document.getElementById("prefView").hidden = !pref;
-  pref ? loadRules() : load();
+  const v = b.dataset.view;
+  for (const id of ["feed", "src", "pref"]) document.getElementById(id + "View").hidden = id !== v;
+  ({feed: load, src: loadSources, pref: loadRules})[v]();
 });
 document.getElementById("reset").addEventListener("click", async () => { await fetch(`${API}/preferences`, {method:"DELETE"}); loadRules(); toast("Preferences reset"); });
+const HINTS = {
+  "reddit|subreddit": ["MachineLearning", "Subreddit name. Needs Reddit API keys in backend/.env (free, 2 min)."],
+  "youtube|channel": ["UCxxxxxxxxxxxxxxxxxxxxxx", "Channel ID (starts with UC). Channel page → About → Share → Copy channel ID. No key needed."],
+  "youtube|search": ["AI agents", "Newest videos for a topic. Needs YOUTUBE_API_KEY in backend/.env."],
+  "web|rss": ["https://example.com/feed", "Any RSS/Atom feed URL — blogs, news sites, job boards."],
+};
+const QUICK = [
+  ["Hacker News front page", "web|rss", "https://hnrss.org/frontpage"],
+  ["arXiv cs.AI papers", "web|rss", "https://rss.arxiv.org/rss/cs.AI"],
+  ["arXiv eess.SP (signal processing)", "web|rss", "https://rss.arxiv.org/rss/eess.SP"],
+];
+function setHint() { const [ph, h] = HINTS[document.getElementById("srcType").value];
+  document.getElementById("srcValue").placeholder = ph; document.getElementById("srcHint").textContent = h; }
+document.getElementById("srcType").addEventListener("change", setHint); setHint();
+
+async function addSource(type, value, label) {
+  const [platform, kind] = type.split("|");
+  toast("Adding and fetching…");
+  const r = await fetch(`${API}/sources`, {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({platform, kind, value, label: label || null})});
+  const body = await r.json();
+  if (!r.ok) { toast(typeof body.detail === "string" ? body.detail : "Check the value and try again"); return; }
+  toast(body.last_error ? "Added, but: " + body.last_error : `Added · ${body.last_added} new posts`);
+  loadSources();
+}
+document.getElementById("srcForm").addEventListener("submit", e => { e.preventDefault();
+  const v = document.getElementById("srcValue"); addSource(document.getElementById("srcType").value, v.value.trim()); v.value = ""; });
+for (const [label, type, url] of QUICK)
+  document.getElementById("quick").append(el("button", {type:"button", onclick: () => addSource(type, url, label)}, "+ " + label));
+
+async function loadSources() {
+  const list = await (await fetch(`${API}/sources`)).json();
+  const box = document.getElementById("sources"); box.replaceChildren();
+  if (!list.length) { box.append(el("div", {class:"empty"}, "No sources yet. Add one above.")); return; }
+  const KIND = {subreddit:"r/", channel:"channel ", search:"search: ", rss:""};
+  for (const s of list) {
+    const name = s.label || (KIND[s.kind] ?? "") + s.value;
+    const status = s.last_synced_at ? `${s.last_added} new last sync · ${ago(s.last_synced_at)}` : "not synced yet";
+    box.append(el("div", {class:"src"},
+      el("div", {class:"title"}, el("span", {}, name), el("span", {class:"pr"}, NAMES[s.platform] || s.platform)),
+      el("div", {class:"meta"}, status),
+      s.last_error ? el("div", {class:"err"}, s.last_error) : null,
+      el("div", {class:"actions"},
+        el("button", {onclick: async () => { toast("Syncing…"); await fetch(`${API}/sources/${s.id}/sync`, {method:"POST"}); loadSources(); }}, "↻ Sync"),
+        el("button", {onclick: async () => { await fetch(`${API}/sources/${s.id}`, {method:"DELETE"}); loadSources(); }}, "Remove"))));
+  }
+}
+document.getElementById("syncAll").addEventListener("click", async () => { toast("Syncing all sources…");
+  const r = await (await fetch(`${API}/sync`, {method:"POST"})).json(); toast(`${r.added} new posts${r.errors ? ` · ${r.errors} with errors` : ""}`); loadSources(); });
+document.getElementById("clearMock").addEventListener("click", async () => {
+  const r = await (await fetch(`${API}/mock-data`, {method:"DELETE"})).json(); toast(`Removed ${r.deleted} mock posts`); });
+
 load();
 </script>
 </body>

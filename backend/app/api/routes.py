@@ -36,7 +36,12 @@ def _to_feed_item(item: ContentItem, rules: list[PreferenceRule]) -> FeedItem:
     )
 
 
-def ingest(db: Session, data: ContentIn, is_mock: bool = False) -> ContentItem:
+def ingest(db: Session, data: ContentIn, is_mock: bool = False, source_id: str | None = None,
+           commit: bool = True) -> ContentItem | None:
+    """Normalise, classify, dedupe and store one item. Returns None if already stored."""
+    if data.external_id and db.scalar(select(ContentItem.id).where(
+            ContentItem.platform == data.platform, ContentItem.external_id == data.external_id).limit(1)):
+        return None
     full = f"{data.title or ''}\n{data.text}".strip()
     h = content_hash(data.text)
     dup = db.scalar(select(ContentItem.id).where(ContentItem.content_hash == h).limit(1))
@@ -45,10 +50,14 @@ def ingest(db: Session, data: ContentIn, is_mock: bool = False) -> ContentItem:
         content_type=data.content_type, title=data.title, original_text=data.text,
         summary=summarize(data.text), category=classify(full), content_hash=h,
         published_at=data.published_at, is_mock=is_mock, is_duplicate=dup is not None,
+        external_id=data.external_id, source_id=source_id,
     )
     db.add(item)
-    db.commit()
-    db.refresh(item)
+    if commit:
+        db.commit()
+        db.refresh(item)
+    else:
+        db.flush()
     return item
 
 
@@ -61,6 +70,8 @@ def health():
 def create_content(data: ContentIn, db: Session = Depends(get_db)):
     """Used by the Chrome extension ('Send to ExInfo') and later by connectors."""
     item = ingest(db, data)
+    if item is None:
+        raise HTTPException(409, "Already in ExInfo")
     rules = list(db.scalars(select(PreferenceRule)))
     return _to_feed_item(item, rules)
 

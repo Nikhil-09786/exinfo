@@ -16,5 +16,15 @@ class Settings(BaseSettings):
     cors_origins: str = "*"
     seed_mock_data: bool = True
 
+    # Auto-sync every N minutes while the server runs (0 = off; use "Sync now").
+    sync_interval_minutes: int = 30
+    # Reddit: create a "script" app at https://www.reddit.com/prefs/apps
+    reddit_client_id: str = ""
+    reddit_client_secret: str = ""
+    reddit_user_agent: str = "ExInfo/0.2 (personal reader)"
+    # YouTube topic search: API key from Google Cloud (YouTube Data API v3).
+    # YouTube *channels* work without a key (official RSS feed).
+    youtube_api_key: str = ""
+
 
 settings = Settings()

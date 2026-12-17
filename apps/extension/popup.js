@@ -43,6 +43,7 @@ async function send(mode) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ platform: platformFor(tab.url), source_url: tab.url, title: result.title.slice(0, 500), text: result.text }),
     });
+    if (res.status === 409) return status("Already in ExInfo.");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const item = await res.json();
     status(`Saved · ${item.category} · ${item.priority}`);

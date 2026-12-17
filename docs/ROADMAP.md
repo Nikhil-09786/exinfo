@@ -7,13 +7,17 @@
 - Chrome MV3 extension: send selection / visible page on click
 - 9 passing tests
 
+## ✅ v0.2 — Real sources (done)
+- Sources page: Reddit (official API), YouTube channels (no key) + topic search, any RSS feed
+- Auto-sync every 30 min, Sync now, dedupe by post id, clear mock data
+- 16 passing tests
+
 ## Next — in this order
 
 | # | Milestone | Key work |
 |---|-----------|----------|
 | 1 | **Alembic migrations** | Replace `create_all` with versioned migrations |
-| 2 | **Reddit connector** | OAuth app, subreddit + saved/upvoted posts the API allows, rate limits, respect deletions |
-| 3 | **YouTube connector** | Data API key for search/metadata, OAuth for your liked videos/subscriptions |
+| 2 | **Your own Reddit/YouTube** | User OAuth: your saved/upvoted posts, liked videos, subscriptions |
 | 4 | **LLM intelligence** | Swap `classify()`/`summarize()` for structured LLM output; embeddings in pgvector for semantic search |
 | 5 | **Memory sections** | Friends / Celebrities / Gaming / custom folders; P0–P3 manual priority |
 | 6 | **Ask ExInfo** | RAG over stored items, answers with source links |
