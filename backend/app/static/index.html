@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ExInfo</title>
+<style>
+  :root { --bg:#000; --fg:#fff; --dim:#9a9a9a; --line:#222; --line2:#3a3a3a; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; background:var(--bg); color:var(--fg);
+    font:15px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  main { max-width:680px; margin:0 auto; padding:28px 18px 90px; }
+  h1 { font-size:22px; letter-spacing:.5px; margin:0 0 18px; font-weight:700; }
+  input,select,button { background:#000; color:var(--fg); border:1px solid var(--line2);
+    font:inherit; border-radius:8px; }
+  #q { width:100%; padding:12px 14px; }
+  #q::placeholder { color:var(--dim); }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin:14px 0 6px; }
+  .tabs button, .tabs select { padding:6px 12px; cursor:pointer; color:var(--dim); }
+  .tabs button.on { color:var(--fg); border-color:var(--fg); }
+  .item { border-bottom:1px solid var(--line); padding:18px 0; }
+  .item.low { opacity:.55; }
+  .title { font-weight:600; display:flex; justify-content:space-between; gap:12px; }
+  .pr { font-size:12px; color:var(--dim); border:1px solid var(--line2); padding:0 7px; border-radius:6px; height:fit-content; }
+  .pr.P1 { color:var(--fg); border-color:var(--fg); }
+  .sum { margin:4px 0 6px; color:#e6e6e6; }
+  .meta { font-size:13px; color:var(--dim); }
+  .meta a { color:var(--dim); }
+  .actions { margin-top:8px; display:flex; gap:14px; font-size:13px; }
+  .actions button { border:none; padding:0; color:var(--dim); cursor:pointer; background:none; }
+  .actions button:hover { color:var(--fg); }
+  .menu, .why { margin-top:8px; padding:10px 12px; border:1px solid var(--line2); border-radius:8px; font-size:13px; }
+  .menu button { display:block; width:100%; text-align:left; border:none; padding:6px 0; color:var(--fg); cursor:pointer; background:none; }
+  .why p { margin:2px 0; color:#ddd; }
+  .mock { font-size:11px; border:1px solid var(--line2); padding:0 5px; border-radius:4px; margin-left:4px; }
+  .empty { color:var(--dim); padding:40px 0; text-align:center; }
+  .rule { display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--line); font-size:14px; }
+  nav { position:fixed; bottom:0; left:0; right:0; background:#000; border-top:1px solid var(--line);
+    display:flex; justify-content:center; gap:34px; padding:12px; font-size:14px; }
+  nav button { border:none; color:var(--dim); cursor:pointer; background:none; }
+  nav button.on { color:var(--fg); }
+  #toast { position:fixed; bottom:62px; left:50%; transform:translateX(-50%); border:1px solid var(--fg);
+    background:#000; padding:8px 14px; border-radius:8px; font-size:13px; display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>ExInfo.</h1>
+  <div id="feedView">
+    <input id="q" placeholder="Search your information…" autocomplete="off">
+    <div class="tabs" id="tabs">
+      <button data-tab="all" class="on">All</button>
+      <button data-tab="important">Important</button>
+      <button data-tab="saved">Saved</button>
+      <button data-tab="hidden">Pushed down</button>
+      <select id="platform" aria-label="Platform">
+        <option value="">All platforms</option>
+        <option value="x">X</option><option value="reddit">Reddit</option><option value="youtube">YouTube</option>
+        <option value="instagram">Instagram</option><option value="facebook">Facebook</option>
+        <option value="linkedin">LinkedIn</option><option value="web">Web</option>
+      </select>
+    </div>
+    <div id="feed"></div>
+  </div>
+  <div id="prefView" hidden>
+    <p class="meta">What ExInfo has learned. Undo any rule to restore what it pushed down.</p>
+    <div id="rules"></div>
+    <div class="actions" style="margin-top:16px"><button id="reset">Reset all learned preferences</button></div>
+  </div>
+</main>
+<nav>
+  <button data-view="feed" class="on">Home</button>
+  <button data-view="pref">Preferences</button>
+</nav>
+<div id="toast"></div>
+
+<script>
+const API = location.origin + "/api";
+const NAMES = {x:"X",reddit:"Reddit",youtube:"YouTube",instagram:"Instagram",facebook:"Facebook",linkedin:"LinkedIn",web:"Web"};
+let tab = "all";
+
+// All collected text is untrusted: build DOM with textContent, never innerHTML.
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const c of kids) if (c != null) n.append(c);
+  return n;
+}
+function ago(iso) {
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (m < 60) return m + " min ago"; const h = Math.round(m / 60);
+  return h < 24 ? h + " h ago" : Math.round(h / 24) + " d ago";
+}
+function toast(t) { const n = document.getElementById("toast"); n.textContent = t; n.style.display = "block";
+  clearTimeout(toast.t); toast.t = setTimeout(() => n.style.display = "none", 2200); }
+function safeUrl(u) { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch { return null; } }
+
+async function load() {
+  const p = new URLSearchParams();
+  const q = document.getElementById("q").value.trim(); if (q) p.set("q", q);
+  const plat = document.getElementById("platform").value; if (plat) p.set("platform", plat);
+  if (tab === "saved") p.set("saved", "true");
+  if (tab === "hidden") p.set("include_suppressed", "true");
+  let items = await (await fetch(`${API}/feed?${p}`)).json();
+  if (tab === "important") items = items.filter(i => i.priority === "P1");
+  if (tab === "hidden") items = items.filter(i => i.priority === "P4" || i.priority === "SUPPRESSED");
+  const box = document.getElementById("feed"); box.replaceChildren();
+  if (!items.length) { box.append(el("div", {class:"empty"}, "Nothing here.")); return; }
+  for (const it of items) box.append(card(it));
+}
+
+function card(it) {
+  const extra = el("div");
+  const url = safeUrl(it.source_url);
+  const meta = el("div", {class:"meta"}, `${NAMES[it.platform] || it.platform}${it.author ? " · " + it.author : ""} · ${ago(it.published_at || it.collected_at)} · ${it.category}`);
+  if (url) meta.append(" · ", el("a", {href:url, target:"_blank", rel:"noopener noreferrer"}, "Original ↗"));
+  if (it.is_mock) meta.append(el("span", {class:"mock"}, "MOCK"));
+  const fb = (scope, label) => el("button", {onclick: async () => {
+    await fetch(`${API}/content/${it.id}/feedback`, {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({feedback_type:"dislike", scope})});
+    toast(label); load(); }}, label);
+  return el("div", {class: "item" + (["P4","SUPPRESSED"].includes(it.priority) ? " low" : "")},
+    el("div", {class:"title"}, el("span", {}, it.title || it.summary.slice(0, 80)), el("span", {class:"pr " + it.priority}, it.priority === "SUPPRESSED" ? "Hidden" : it.priority)),
+    it.title ? el("div", {class:"sum"}, it.summary) : null,
+    meta,
+    el("div", {class:"actions"},
+      el("button", {onclick: async () => { await fetch(`${API}/content/${it.id}/save`, {method:"POST"}); toast(it.saved ? "Removed from saved" : "Saved"); load(); }}, it.saved ? "♥ Saved" : "♡ Save"),
+      el("button", {onclick: () => { extra.replaceChildren(el("div", {class:"menu"},
+        fb("global", `I don't like ${it.category} content anywhere`),
+        fb("platform", `Not ${it.category} on ${NAMES[it.platform] || it.platform}`),
+        it.author ? fb("source", `Nothing from ${it.author}`) : null,
+        fb("single_item", "Hide just this post"))); }}, "Not interested"),
+      el("button", {onclick: () => { extra.replaceChildren(el("div", {class:"why"}, ...it.why.map(w => el("p", {}, w)),
+        el("p", {class:"meta"}, `Score ${it.score.toFixed(2)}`))); }}, "Why this ranking?")),
+    extra);
+}
+
+async function loadRules() {
+  const rules = (await (await fetch(`${API}/preferences`)).json()).filter(r => r.active);
+  const box = document.getElementById("rules"); box.replaceChildren();
+  if (!rules.length) { box.append(el("div", {class:"empty"}, "No learned preferences yet.")); return; }
+  for (const r of rules) {
+    const t = r.target, s = r.sentiment === "negative" ? "Less" : "More";
+    const what = r.scope === "global" ? `${t.category} content, everywhere`
+      : r.scope === "platform" ? `${t.category} on ${NAMES[t.platform]}`
+      : r.scope === "source" ? `posts from ${t.author}` : "one hidden post";
+    box.append(el("div", {class:"rule"}, el("span", {}, `${s}: ${what} (strength ${r.strength.toFixed(2)}, ${r.hits}×)`),
+      el("div", {class:"actions"}, el("button", {onclick: async () => { await fetch(`${API}/preferences/${r.id}`, {method:"DELETE"}); loadRules(); }}, "Undo"))));
+  }
+}
+
+document.getElementById("tabs").addEventListener("click", e => {
+  const b = e.target.closest("button[data-tab]"); if (!b) return;
+  tab = b.dataset.tab; document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b)); load();
+});
+document.getElementById("platform").addEventListener("change", load);
+let deb; document.getElementById("q").addEventListener("input", () => { clearTimeout(deb); deb = setTimeout(load, 250); });
+document.querySelector("nav").addEventListener("click", e => {
+  const b = e.target.closest("button[data-view]"); if (!b) return;
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+  const pref = b.dataset.view === "pref";
+  document.getElementById("feedView").hidden = pref; document.getElementById("prefView").hidden = !pref;
+  pref ? loadRules() : load();
+});
+document.getElementById("reset").addEventListener("click", async () => { await fetch(`${API}/preferences`, {method:"DELETE"}); loadRules(); toast("Preferences reset"); });
+load();
+</script>
+</body>
+</html>
