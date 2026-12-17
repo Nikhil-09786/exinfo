@@ -1,68 +1,70 @@
 # ExInfo.
 
-**Your attention. Your rules.** A text-only, black-and-white intelligence feed that pulls information
-from your platforms, ranks it with one global preference engine, and pushes the stuff you don't want
-to the bottom — everywhere at once.
+**Your attention. Your rules.** A text-only, pure-black feed that pulls real posts from Reddit,
+YouTube and any website, ranks them with one global preference engine, and sinks what you don't want —
+on every platform at once.
 
-> Status: **v0.1 — foundation.** Backend, ranking + preference learning, dashboard and Chrome extension
-> work end to end. Feed starts with clearly-labelled MOCK posts until real connectors land (Reddit and YouTube next).
+> **v0.2 — working app with real sources.** 16 tests passing.
 
-## What works now
+## Features
+- **Real sources** (Sources tab): Reddit subreddits, YouTube channels, YouTube topic search, any RSS/Atom feed
+- **Auto-sync** every 30 min while running + "Sync now"; already-seen posts are never added twice
+- **Unified text feed** P1 → P4 across all platforms; Important / Saved / Pushed down tabs; search; platform filter
+- **Not interested** × 4 scopes: this type *anywhere*, on this platform, this source, just this post
+- **Global learning** — dislike a type once, it sinks everywhere; repeat dislikes hide it; **Undo / Reset** anytime
+- **Why this ranking?** on every post
+- **Chrome extension** — send selected text / visible page to ExInfo (only when you click)
 
-- **Unified text feed** sorted P1 → P4, across all platforms
-- **"Not interested"** with 4 scopes: *this type anywhere* (global), *this type on this platform*, *this source*, *just this post*
-- **Global learning** — dislike motivational quotes on Instagram and they sink on X, Facebook, Reddit too
-- Gentle on one dislike, stronger on repeats; explicit "anywhere" applies immediately
-- **Contextual exception** — a relevant post with a fluffy caption isn't buried
-- **Why this ranking?** on every item, **Undo / Reset** for every learned rule
-- Save, search, platform filter, duplicate detection
-- **Chrome extension** — send selected text or the visible page to ExInfo (only when you click)
+## Run it
 
-## Run it (2 minutes)
+**Needs:** Python 3.11+ ([python.org](https://www.python.org/downloads/) — on Windows tick "Add to PATH").
 
 ```bash
 cd backend
 python -m venv .venv
-# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
+.venv\Scripts\activate          # Windows
+# source .venv/bin/activate     # macOS / Linux
 pip install -r requirements.txt
+copy ..\.env.example .env       # Windows  (macOS/Linux: cp ../.env.example .env)
 uvicorn app.main:app --reload
 ```
 
-Open http://localhost:8000 — the dashboard. API docs: http://localhost:8000/docs
+Open **http://localhost:8000** → **Sources** → try a quick-add (Hacker News, arXiv) — works with no keys.
+Then **Remove MOCK posts** once real ones arrive.
 
-Run tests: `cd backend && pytest`
+> Upgrading from v0.1? Delete `backend/exinfo.db` once (new columns were added).
 
-### Load the extension
-1. Chrome → `chrome://extensions` → turn on **Developer mode**
-2. **Load unpacked** → choose `apps/extension`
-3. Select text on any page → ExInfo icon → **Send selected text**
+### Add Reddit (free, ~2 min)
+1. Log in to Reddit → https://www.reddit.com/prefs/apps → **create another app**
+2. Name `ExInfo`, type **script**, redirect uri `http://localhost:8000` → Create
+3. Copy the id (short string under the app name) and the **secret** into `backend/.env`
+4. Restart the server → Sources → add `MachineLearning`, `5G`, `developersIndia`…
 
-### Optional: Postgres + Redis
-```bash
-docker compose up -d
-# then in backend/.env:
-DATABASE_URL=postgresql+psycopg://exinfo:exinfo@localhost:5432/exinfo
-```
+### Add YouTube
+- **Channels: no key.** Channel page → About → Share → **Copy channel ID** (starts with `UC`) → paste.
+- **Topic search:** Google Cloud Console → new project → enable **YouTube Data API v3** → Credentials →
+  Create API key → put in `YOUTUBE_API_KEY`. (Each search uses 100 of 10,000 free daily units.)
+
+### Load the Chrome extension
+`chrome://extensions` → **Developer mode** on → **Load unpacked** → pick `apps/extension`.
+
+### Tests
+`cd backend && pytest`
 
 ## Layout
-
 ```
 backend/app/
-  main.py                 FastAPI app + dashboard route
-  api/routes.py           /api/feed, /api/content, feedback, preferences
-  intelligence/
-    classifier.py         category, summary, dedupe hash (keyword MVP → LLM later)
-    ranker.py             R = .30T + .25U + .20Q + .15N + .10F ; R_final = max(0, R − P)
-  models.py               ContentItem, PreferenceRule, Feedback
-  static/index.html       pure-black text dashboard
-apps/extension/           Chrome MV3 extension (user-triggered only)
-docs/                     architecture, roadmap, Codex prompts
+  main.py               app, dashboard, background sync
+  api/routes.py         feed, content, feedback, preferences
+  api/sources.py        sources CRUD, sync, clear mock data
+  connectors/           reddit.py, feeds.py (YouTube + RSS), registry.py
+  intelligence/         classifier.py (category/summary/dedupe), ranker.py (scoring + learning)
+  sync.py               pulls every active source into the feed
+  static/index.html     the pure-black dashboard
+apps/extension/         Chrome MV3 extension
+docs/                   roadmap + next Codex prompts
 ```
 
 ## Ground rules
-
-- Official APIs + OAuth only. No password storage, no scraping logins, no CAPTCHA bypass.
-- Extension reads a page only when you click.
-- Collected text is untrusted data — never treated as instructions.
-- Nothing is published without explicit approval (publishing phase).
-- Black background, white text, no inline media. Always.
+Official APIs and public feeds only. No passwords stored, no logging into your accounts, no scraping
+behind logins. Collected text is untrusted data. Black background, white text, no inline media.

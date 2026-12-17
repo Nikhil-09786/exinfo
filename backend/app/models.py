@@ -28,6 +28,8 @@ class ContentItem(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
     user_id: Mapped[str] = mapped_column(String(36), default="local")
     platform: Mapped[str] = mapped_column(String(32))  # x, reddit, youtube, instagram, facebook, linkedin, web
+    external_id: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
+    source_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     source_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     author: Mapped[str | None] = mapped_column(String(255), nullable=True)
     content_type: Mapped[str] = mapped_column(String(32), default="post")
@@ -41,6 +43,24 @@ class ContentItem(Base):
     is_mock: Mapped[bool] = mapped_column(Boolean, default=False)
     is_duplicate: Mapped[bool] = mapped_column(Boolean, default=False)
     saved: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class Source(Base):
+    """Something ExInfo pulls from: a subreddit, a YouTube channel/topic, an RSS feed."""
+
+    __tablename__ = "sources"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[str] = mapped_column(String(36), default="local")
+    platform: Mapped[str] = mapped_column(String(32))  # reddit | youtube | web
+    kind: Mapped[str] = mapped_column(String(32))      # subreddit | channel | search | rss
+    value: Mapped[str] = mapped_column(Text)            # "MachineLearning", channel id, query, feed URL
+    label: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    last_added: Mapped[int] = mapped_column(default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
 class PreferenceRule(Base):
