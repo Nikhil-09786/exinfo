@@ -65,7 +65,7 @@
         <option value="">All platforms</option>
         <option value="x">X</option><option value="reddit">Reddit</option><option value="youtube">YouTube</option>
         <option value="instagram">Instagram</option><option value="facebook">Facebook</option>
-        <option value="linkedin">LinkedIn</option><option value="web">Web</option>
+        <option value="linkedin">LinkedIn</option><option value="whatsapp">WhatsApp</option><option value="web">Web</option>
       </select>
     </div>
     <div id="feed"></div>
@@ -105,7 +105,7 @@
 
 <script>
 const API = location.origin + "/api";
-const NAMES = {x:"X",reddit:"Reddit",youtube:"YouTube",instagram:"Instagram",facebook:"Facebook",linkedin:"LinkedIn",web:"Web"};
+const NAMES = {x:"X",reddit:"Reddit",youtube:"YouTube",instagram:"Instagram",facebook:"Facebook",linkedin:"LinkedIn",whatsapp:"WhatsApp",web:"Web"};
 let tab = "all";
 
 // All collected text is untrusted: build DOM with textContent, never innerHTML.

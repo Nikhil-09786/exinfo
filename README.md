@@ -4,7 +4,7 @@
 YouTube and any website, ranks them with one global preference engine, and sinks what you don't want —
 on every platform at once.
 
-> **v0.2 — working app with real sources.** 16 tests passing.
+> **v0.3 — real sources + WhatsApp/Instagram capture.** 16 backend tests + 8 capture checks passing.
 
 ## Features
 - **Real sources** (Sources tab): Reddit subreddits, YouTube channels, YouTube topic search, any RSS/Atom feed
@@ -13,6 +13,8 @@ on every platform at once.
 - **Not interested** × 4 scopes: this type *anywhere*, on this platform, this source, just this post
 - **Global learning** — dislike a type once, it sinks everywhere; repeat dislikes hide it; **Undo / Reset** anytime
 - **Why this ranking?** on every post
+- **WhatsApp + Instagram auto-capture** (extension) — goes through WhatsApp statuses, Instagram stories
+  or your Instagram feed and turns each into text: who posted, caption/text, and the site's own image description
 - **Chrome extension** — send selected text / visible page to ExInfo (only when you click)
 
 ## Run it
@@ -48,8 +50,24 @@ Then **Remove MOCK posts** once real ones arrive.
 ### Load the Chrome extension
 `chrome://extensions` → **Developer mode** on → **Load unpacked** → pick `apps/extension`.
 
+### WhatsApp statuses & Instagram → text
+1. Reload the extension in `chrome://extensions` after updating, then reload the WhatsApp/Instagram tab.
+2. **WhatsApp Web:** open **Status**, click the first status → ExInfo icon → set **Max items** → **▶ Start**.
+3. **Instagram stories:** open the first story → **▶ Start**. **Instagram feed:** on the home page → **▶ Start**.
+4. It moves on every 4–8 s, stops at your limit (max 60) or when there's nothing new. A **Stop** badge
+   shows on the page; **Esc** also stops. Results show up in the dashboard under WhatsApp / Instagram.
+
+Good to know:
+- Opening a status/story marks it **seen** for your friends, same as if you opened it.
+- Instagram doesn't allow automated browsing; keep limits small so your account isn't limited.
+- Photos/videos become words from captions and Instagram's built-in image descriptions. No AI yet,
+  so a WhatsApp photo with no caption shows as "Shared a photo status".
+- These sites change their layout often. If capture stops with "layout not recognised", click
+  **Copy page outline** (structure only, no messages) and paste it to Claude to update the selectors.
+
 ### Tests
 `cd backend && pytest`
+Capture checks (needs playwright + Chrome, backend on port 8002): `python apps/extension/test/run_capture_test.py`
 
 ## Layout
 ```
