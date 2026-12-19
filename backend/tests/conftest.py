@@ -7,6 +7,7 @@ _db = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
 os.environ["DATABASE_URL"] = f"sqlite:///{_db.name}"
 os.environ["SEED_MOCK_DATA"] = "false"
 os.environ["SYNC_INTERVAL_MINUTES"] = "0"
+os.environ["ALLOWED_HOSTS"] = "localhost,127.0.0.1,testserver"
 
 from fastapi.testclient import TestClient  # noqa: E402
 

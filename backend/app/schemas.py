@@ -58,6 +58,8 @@ class FeedItem(BaseModel):
     folder: str | None = None
     read: bool = False
     manual_priority: str | None = None
+    details: dict | None = None
+    ai: bool = False
     score: float
     priority: str  # P0 (only if you set it), P1..P4 or SUPPRESSED
     why: list[str]  # "Why this ranking?" explanation

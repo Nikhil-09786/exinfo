@@ -48,6 +48,9 @@ class ContentItem(Base):
     hand_filed: Mapped[bool] = mapped_column(Boolean, default=False)  # you chose the folder; never auto-move
     read: Mapped[bool] = mapped_column(Boolean, default=False)
     manual_priority: Mapped[str | None] = mapped_column(String(4), nullable=True)  # P0..P3, set only by you
+    # AI enrichment (optional): summary/category rewritten; details like {"deadline": "20 Jan", "action": "Apply"}
+    enriched: Mapped[bool] = mapped_column(Boolean, default=False)
+    details: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
 
 class MemoryFolder(Base):

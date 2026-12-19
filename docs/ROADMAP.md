@@ -20,14 +20,19 @@
 - Daily digest (24 h / 3 d / 7 d); Ask ExInfo with optional AI answers citing sources
 - Database auto-upgrade (no more deleting exinfo.db), one-click start scripts, GitHub Actions tests
 
+## ✅ v0.5 — Private, smarter, in your control (done)
+- Backend locked to the dashboard + extension (Origin and Host checks, no wildcard CORS)
+- Optional AI labelling: summaries, categories, deadlines/actions, batched with keyword fallback
+- Export / delete everything, automatic cleanup of old unkept posts
+- Daily digest notification from the extension
+
 ## Next — in this order
 
 | # | Milestone | Key work |
 |---|-----------|----------|
-| 1 | **AI summaries & categories** | Optional LLM for summary/category with keyword fallback; semantic search |
+| 1 | **Semantic search** | Embeddings so Ask finds posts by meaning, not just words |
 | 2 | **Your own Reddit/YouTube** | User OAuth: your saved/upvoted posts, liked videos, subscriptions |
 | 3 | **X connector + publishing** | Read via API; compose → preview → approve → POST /2/tweets; `exact_copy` never calls the AI |
-| 4 | **Digest notification** | Morning digest as a browser notification / email |
 | 5 | Instagram / Facebook / LinkedIn APIs | Only what each official API permits; show "unsupported" honestly |
 | 6 | Deploy | Hosted backend + Postgres; HTTPS; login; encrypted OAuth tokens |
 

@@ -44,6 +44,7 @@ def to_feed_item(item: ContentItem, rules: list[PreferenceRule], folders: dict[s
         saved=item.saved, is_mock=item.is_mock, content_type=item.content_type or "post",
         folder_id=item.folder_id, folder=(folders or {}).get(item.folder_id or ""),
         read=bool(item.read), manual_priority=item.manual_priority,
+        details=item.details or None, ai=bool(item.enriched and item.details is not None),
         score=r.score, priority=priority, why=why,
     )
 

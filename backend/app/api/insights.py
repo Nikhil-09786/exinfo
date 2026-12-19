@@ -10,6 +10,7 @@ from app.api.routes import PRIORITY_ORDER, folder_names, to_feed_item
 from app.core.config import settings
 from app.database import get_db
 from app.intelligence import ask as ask_engine
+from app.intelligence.enrich import enrich_pending
 from app.models import ContentItem, PreferenceRule
 from app.schemas import AskIn, AskOut, DigestOut
 
@@ -57,3 +58,28 @@ def ask(data: AskIn, db: Session = Depends(get_db)):
         except (httpx.HTTPError, KeyError, ValueError):
             answer += "\n\n(AI answer unavailable right now — showing matching posts instead.)"
     return AskOut(answer=answer, used_ai=used_ai, sources=sources)
+
+
+@router.post("/enrich")
+def enrich_now(db: Session = Depends(get_db)):
+    """Label new posts with AI right now (needs LLM_API_KEY)."""
+    if not settings.llm_api_key:
+        return {"ai_labelled": 0, "note": "Add LLM_API_KEY to backend/.env to turn on AI labelling."}
+    with make_ai_client() as client:
+        return {"ai_labelled": enrich_pending(db, client)}
+
+
+@router.get("/status")
+def status(db: Session = Depends(get_db)):
+    """What's switched on — shown in Settings."""
+    from sqlalchemy import func
+
+    from app.models import Source
+    return {
+        "ai": bool(settings.llm_api_key), "ai_model": settings.llm_model if settings.llm_api_key else None,
+        "reddit": bool(settings.reddit_client_id and settings.reddit_client_secret),
+        "youtube_search": bool(settings.youtube_api_key),
+        "sync_minutes": settings.sync_interval_minutes, "retention_days": settings.retention_days,
+        "items": db.scalar(select(func.count()).select_from(ContentItem)) or 0,
+        "sources": db.scalar(select(func.count()).select_from(Source)) or 0,
+    }

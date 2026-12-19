@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <style>
+  :root { color-scheme:dark; accent-color:#fff; }
+  ::selection { background:#fff; color:#000; }
   body { width:320px; margin:0; padding:16px; background:#000; color:#fff;
     font:14px/1.5 ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif; }
   h1 { font-size:18px; margin:0 0 12px; }
@@ -36,6 +38,11 @@
     <p class="warn" id="capWarn"></p>
     <button id="outline" class="quiet">Copy page outline (if capture isn't working)</button>
   </div>
+
+  <h2>Daily digest</h2>
+  <div class="row"><label for="digestOn" style="flex:1;font-size:13px;color:#fff"><input type="checkbox" id="digestOn" style="margin:0 6px 0 0;vertical-align:middle">Notify me what I missed at</label>
+    <input id="digestTime" type="time" value="09:00" style="width:96px;margin:0"></div>
+  <button id="testDigest" class="quiet">Show it now</button>
 
   <h2>Any page</h2>
   <button id="sendSelection">Send selected text</button>

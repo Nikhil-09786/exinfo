@@ -7,7 +7,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22/%3E%3Ctext x=%2216%22 y=%2223%22 font-size=%2220%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22sans-serif%22 font-weight=%22700%22%3EE%3C/text%3E%3C/svg%3E">
 <title>ExInfo</title>
 <style>
-  :root { --bg:#000; --fg:#fff; --dim:#9a9a9a; --line:#222; --line2:#3a3a3a; }
+  :root { --bg:#000; --fg:#fff; --dim:#9a9a9a; --line:#222; --line2:#3a3a3a; color-scheme:dark; accent-color:#fff; }
+  ::selection { background:#fff; color:#000; }
   * { box-sizing:border-box; }
   html,body { margin:0; background:var(--bg); color:var(--fg);
     font:15px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
@@ -55,6 +56,7 @@
   .addrow button { border-color:var(--fg); }
   .err { color:#fff; font-size:13px; margin-top:2px; }
   .err::before { content:"! "; font-weight:700; }
+  .deadline { font-size:13px; margin:2px 0 6px; padding-left:8px; border-left:2px solid var(--fg); }
   .answer { white-space:pre-line; margin:16px 0 4px; padding:14px; border:1px solid var(--fg); border-radius:8px; }
   .stat { display:flex; gap:22px; flex-wrap:wrap; margin:6px 0 4px; }
   .stat div { font-size:13px; color:var(--dim); }
@@ -126,12 +128,20 @@
   </section>
 
   <section id="prefView" hidden>
+    <h2>Status</h2>
+    <div id="status"></div>
     <h2>Learned preferences</h2>
     <p class="meta">What ExInfo has learned from "Not interested" and saves. Undo any rule to restore what it pushed down.</p>
     <div id="rules"></div>
     <div class="actions" style="margin-top:16px"><button id="reset">Reset all learned preferences</button></div>
     <h2>People auto-filed into sections</h2>
     <div id="people"></div>
+    <h2>Your data</h2>
+    <p class="meta">Everything stays on this computer. Old posts you didn't save, file or prioritise are forgotten automatically.</p>
+    <div class="actions">
+      <button id="exportBtn">⇩ Download all my data (JSON)</button>
+      <button id="deleteAll">Delete everything…</button>
+    </div>
   </section>
 </main>
 
@@ -193,6 +203,10 @@ function card(it, opts = {}) {
   if (url) meta.append(" · ", el("a", {href:url, target:"_blank", rel:"noopener noreferrer",
     onclick: () => { if (!it.read) api(`/content/${it.id}`, {method:"PATCH", json:{read:true}}); }}, "Original ↗"));
   if (it.is_mock) meta.append(el("span", {class:"chip"}, "MOCK"));
+  if (it.ai) meta.append(el("span", {class:"chip", title:"Summary and category by AI"}, "AI"));
+  const d = it.details || {};
+  const detailLine = (d.deadline || d.action) ? el("div", {class:"deadline"},
+    [d.deadline ? `Deadline: ${d.deadline}` : null, d.action ? `→ ${d.action}` : null].filter(Boolean).join("  ·  ")) : null;
   const show = (node) => extra.replaceChildren(extra.firstChild?.dataset?.k === node.dataset.k ? "" : node);
   const fb = (scope, label) => el("button", {onclick: async () => {
     if (await api(`/content/${it.id}/feedback`, {method:"POST", json:{feedback_type:"dislike", scope}})) { toast(label); refresh(); } }}, label);
@@ -218,6 +232,7 @@ function card(it, opts = {}) {
     el("div", {class:"title"}, el("span", {}, it.title || it.summary.slice(0, 90)),
       el("span", {class:"pr " + it.priority, title: it.manual_priority ? "Set by you" : "Set by ExInfo"}, it.priority === "SUPPRESSED" ? "Hidden" : it.priority)),
     it.title ? el("div", {class:"sum"}, it.summary) : null,
+    detailLine,
     meta,
     el("div", {class:"actions"},
       el("button", {onclick: async () => { if (await api(`/content/${it.id}/save`, {method:"POST"})) { toast(it.saved ? "Removed from saved" : "Saved"); refresh(); } }}, it.saved ? "♥ Saved" : "♡ Save"),
@@ -331,7 +346,30 @@ async function loadMemory() {
 }
 
 // ---------- settings ----------
+async function loadStatus() {
+  const s = await api("/status"); if (!s) return;
+  const on = (b) => b ? "On" : "Off";
+  const rows = [
+    ["AI summaries & answers", s.ai ? `On (${s.ai_model})` : "Off — add LLM_API_KEY to backend/.env"],
+    ["Reddit", s.reddit ? "Connected" : "Off — add Reddit keys to backend/.env"],
+    ["YouTube topic search", s.youtube_search ? "On" : "Off (channels still work)"],
+    ["Auto-sync", s.sync_minutes > 0 ? `Every ${s.sync_minutes} min` : "Off"],
+    ["Keep unsaved posts", s.retention_days > 0 ? `${s.retention_days} days` : "Forever"],
+    ["Stored", `${s.items} posts from ${s.sources} sources`],
+  ];
+  const box = $("status"); box.replaceChildren(...rows.map(([k, v]) => el("div", {class:"row"}, el("span", {}, k), el("span", {class:"count"}, v))));
+  if (s.ai) box.append(el("div", {class:"actions", style:"margin-top:8px"}, el("button", {onclick: async () => {
+    toast("Labelling with AI…"); const r = await api("/enrich", {method:"POST"}); if (r) toast(`AI labelled ${r.ai_labelled} posts`); }}, "Label new posts with AI now")));
+}
+$("exportBtn").addEventListener("click", () => { location.href = API + "/export"; });
+$("deleteAll").addEventListener("click", async () => {
+  const typed = prompt('This permanently deletes all posts, sections, rules, preferences and sources.\nType DELETE to confirm.');
+  if (typed !== "DELETE") { if (typed !== null) toast("Not deleted — you need to type DELETE"); return; }
+  const r = await api(`/data?confirm=DELETE`, {method:"DELETE"}); if (r) { toast(`Deleted ${r.deleted.posts} posts`); loadPrefs(); }
+});
+
 async function loadPrefs() {
+  loadStatus();
   const rules = ((await api("/preferences")) || []).filter(r => r.active);
   const box = $("rules"); box.replaceChildren();
   if (!rules.length) box.append(el("div", {class:"empty"}, "No learned preferences yet."));
@@ -409,13 +447,16 @@ $("platform").addEventListener("change", load);
 let deb; $("q").addEventListener("input", () => { clearTimeout(deb); deb = setTimeout(load, 250); });
 function go(v) {
   view = v;
+  if (location.hash.slice(1) !== v) history.replaceState(null, "", v === "feed" ? location.pathname : "#" + v);
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x.dataset.view === v));
   for (const id of ["feed", "digest", "ask", "mem", "src", "pref"]) $(id + "View").hidden = id !== v;
   if (v === "ask") $("askQ").focus();
   refresh();
 }
 document.querySelector("nav").addEventListener("click", e => { const b = e.target.closest("button[data-view]"); if (b) go(b.dataset.view); });
-loadFolders().then(load);
+const VIEWS = ["feed", "digest", "ask", "mem", "src", "pref"];
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if (VIEWS.includes(h) && h !== view) go(h); });
+loadFolders().then(() => go(VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "feed"));
 </script>
 </body>
 </html>

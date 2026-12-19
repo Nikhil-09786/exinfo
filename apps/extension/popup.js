@@ -121,3 +121,20 @@ $("outline").addEventListener("click", async () => {
   await navigator.clipboard.writeText(r.text);
   $("capStatus").textContent = "Outline copied (structure only, no messages). Use it to update the selectors.";
 });
+
+// ---------- daily digest notification ----------
+chrome.storage.local.get(["digestOn", "digestTime"]).then(({ digestOn, digestTime }) => {
+  $("digestOn").checked = !!digestOn;
+  if (digestTime) $("digestTime").value = digestTime;
+});
+async function saveDigest() {
+  await chrome.storage.local.set({ digestOn: $("digestOn").checked, digestTime: $("digestTime").value || "09:00" });
+  await chrome.runtime.sendMessage({ type: "exinfo:schedule" });
+  status($("digestOn").checked ? `Daily digest on at ${$("digestTime").value}.` : "Daily digest off.");
+}
+$("digestOn").addEventListener("change", saveDigest);
+$("digestTime").addEventListener("change", saveDigest);
+$("testDigest").addEventListener("click", async () => {
+  const r = await chrome.runtime.sendMessage({ type: "exinfo:test-digest" });
+  status(r?.shown ? "Notification sent." : "Couldn't show it — is ExInfo running?");
+});

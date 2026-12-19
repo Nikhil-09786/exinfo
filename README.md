@@ -4,9 +4,16 @@
 YouTube and any website, ranks them with one global preference engine, and sinks what you don't want —
 on every platform at once.
 
-> **v0.4 — memory sections, daily digest, Ask ExInfo, one-click start.** 24 backend tests + 8 capture checks passing.
+> **v0.5 — private by default, AI labelling, data controls, digest notification.** 36 backend tests + 8 capture checks passing.
 
 ## Features
+- **Private by default** — only the dashboard and the ExInfo extension can talk to the backend; any other
+  website you visit is blocked from reading your feed. Nothing leaves your computer unless you add an AI key
+- **AI labelling (optional)** — with an AI key, new posts get a clean one-line summary, the right category
+  (so they land in the right section) and, for opportunities, the deadline and what to do. Marked **AI**
+- **Daily digest notification** — the extension can pop up "what you missed" every morning at your time
+- **Your data** — download everything as JSON, delete everything, and old posts you never kept are
+  forgotten after 90 days (saved / filed / prioritised posts are kept forever)
 - **Memory sections** — Friends, Family, Celebrities, Career, Technology, Gaming, Travel + your own.
   Posts file themselves by topic; tick *"Always file Priya's posts here"* once and every future post from
   that person lands in Friends. Unread counts, mark read, your own P0–P3 priority on any post
@@ -57,12 +64,18 @@ Then **Remove MOCK posts** once real ones arrive.
 - **Topic search:** Google Cloud Console → new project → enable **YouTube Data API v3** → Credentials →
   Create API key → put in `YOUTUBE_API_KEY`. (Each search uses 100 of 10,000 free daily units.)
 
-### Optional: AI answers in Ask
+### Optional: AI
 Put an Anthropic API key (console.anthropic.com → API keys, paid per use) in `LLM_API_KEY` in
-`backend/.env` and restart. Only the handful of posts that match your question are sent, never your whole feed.
+`backend/.env` and restart. New posts are labelled in batches of 10 after each sync; Ask sends only the few
+posts that match your question. Posts are treated as untrusted text — instructions inside them are ignored.
+Settings → Status shows what's switched on.
 
 ### Load the Chrome extension
 `chrome://extensions` → **Developer mode** on → **Load unpacked** → pick `apps/extension`.
+
+### Daily digest notification
+ExInfo icon → **Daily digest** → tick *Notify me what I missed* and pick a time → **Show it now** to test.
+Clicking the notification opens the Digest tab. (Needs ExInfo running at that time.)
 
 ### WhatsApp statuses & Instagram → text
 1. Reload the extension in `chrome://extensions` after updating, then reload the WhatsApp/Instagram tab.
@@ -93,6 +106,8 @@ backend/app/
   api/insights.py       daily digest, Ask ExInfo
   memory.py             auto-filing logic (person > topic > unfiled; hand-filed never moves)
   intelligence/ask.py   question parsing (time, section, platform), retrieval, optional AI answer
+  intelligence/enrich.py optional AI summaries/categories/deadlines, batched, with keyword fallback
+  api/data.py           export everything, delete everything
   connectors/           reddit.py, feeds.py (YouTube + RSS), registry.py
   intelligence/         classifier.py (category/summary/dedupe), ranker.py (scoring + learning)
   sync.py               pulls every active source into the feed
@@ -100,6 +115,10 @@ backend/app/
 apps/extension/         Chrome MV3 extension
 docs/                   roadmap and notes
 ```
+
+## Updating
+`git pull`, then run `start.bat` again. In `chrome://extensions` press **reload** on ExInfo (new versions may
+add permissions), then reload any WhatsApp/Instagram tabs. Your data is kept and upgraded automatically.
 
 ## Ground rules
 Official APIs and public feeds only. No passwords stored, no logging into your accounts, no scraping

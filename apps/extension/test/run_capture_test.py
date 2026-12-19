@@ -2,19 +2,29 @@
 Needs: backend running on http://localhost:8002 with an empty DB, and playwright + Chrome.
 Run:  python apps/extension/test/run_capture_test.py
 """
-import json, pathlib, sys, urllib.request
+import json, pathlib, sys, urllib.error, urllib.request
 from playwright.sync_api import sync_playwright
 
 API = "http://localhost:8002"
 CAPTURE = (pathlib.Path(__file__).parent.parent / "capture.js").read_text()
 
+# Like the real extension: the page hands items to the background, which posts them.
+# Here "background" is Python (page.expose_function), so the page itself never calls the API.
 STUB = """
 window.chrome = { runtime: {
-  sendMessage: async (m) => { const r = await fetch('%s/api/content', {method:'POST',
-      headers:{'Content-Type':'application/json'}, body: JSON.stringify(m.item)});
-    return r.status === 409 ? {duplicate:true} : r.ok ? {ok:true} : {error:'HTTP '+r.status}; },
+  sendMessage: async (m) => JSON.parse(await window.__bg(JSON.stringify(m.item))),
   onMessage: { addListener(fn) { window.__exinfo = (msg) => new Promise(res => { if (!fn(msg, {}, res)) {} }); } } } };
-""" % API
+"""
+
+
+def background_post(item_json: str) -> str:
+    req = urllib.request.Request(f"{API}/api/content", data=item_json.encode(), method="POST",
+                                 headers={"Content-Type": "application/json"})
+    try:
+        urllib.request.urlopen(req)
+        return json.dumps({"ok": True})
+    except urllib.error.HTTPError as e:
+        return json.dumps({"duplicate": True} if e.code == 409 else {"error": f"HTTP {e.code}"})
 
 WA = """<html data-exinfo-test="1" data-exinfo-site="whatsapp"><body style="margin:0">
 <div id="app">%s</div>
@@ -52,6 +62,7 @@ FEED = """<html data-exinfo-test="1" data-exinfo-site="instagram"><body>%s</body
 
 def run(b, html, limit):
     pg = b.new_page(viewport={"width": 1000, "height": 800})
+    pg.expose_function("__bg", background_post)
     pg.set_content(html)
     pg.add_script_tag(content=STUB)
     pg.add_script_tag(content=CAPTURE)
