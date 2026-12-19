@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     # YouTube topic search: API key from Google Cloud (YouTube Data API v3).
     # YouTube *channels* work without a key (official RSS feed).
     youtube_api_key: str = ""
+    # Optional: AI answers in "Ask ExInfo" (Anthropic API key from console.anthropic.com).
+    llm_api_key: str = ""
+    llm_model: str = "claude-haiku-5-5"
 
 
 settings = Settings()

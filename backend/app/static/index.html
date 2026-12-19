@@ -3,59 +3,72 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22/%3E%3Ctext x=%2216%22 y=%2223%22 font-size=%2220%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22sans-serif%22 font-weight=%22700%22%3EE%3C/text%3E%3C/svg%3E">
 <title>ExInfo</title>
 <style>
   :root { --bg:#000; --fg:#fff; --dim:#9a9a9a; --line:#222; --line2:#3a3a3a; }
   * { box-sizing:border-box; }
   html,body { margin:0; background:var(--bg); color:var(--fg);
     font:15px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
-  main { max-width:680px; margin:0 auto; padding:28px 18px 90px; }
+  main { max-width:680px; margin:0 auto; padding:28px 18px 100px; }
   h1 { font-size:22px; letter-spacing:.5px; margin:0 0 18px; font-weight:700; }
-  input,select,button { background:#000; color:var(--fg); border:1px solid var(--line2);
-    font:inherit; border-radius:8px; }
-  #q { width:100%; padding:12px 14px; }
-  #q::placeholder { color:var(--dim); }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:var(--dim); margin:24px 0 4px; font-weight:600; }
+  input,select,button,textarea { background:#000; color:var(--fg); border:1px solid var(--line2); font:inherit; border-radius:8px; }
+  input::placeholder { color:var(--dim); }
+  button { cursor:pointer; }
+  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline:2px solid var(--fg); outline-offset:2px; }
+  .big { width:100%; padding:12px 14px; }
   .tabs { display:flex; gap:6px; flex-wrap:wrap; margin:14px 0 6px; }
-  .tabs button, .tabs select { padding:6px 12px; cursor:pointer; color:var(--dim); }
+  .tabs button, .tabs select { padding:6px 12px; color:var(--dim); }
   .tabs button.on { color:var(--fg); border-color:var(--fg); }
   .item { border-bottom:1px solid var(--line); padding:18px 0; }
-  .item.low { opacity:.55; }
+  .item.low, .item.isread { opacity:.55; }
   .title { font-weight:600; display:flex; justify-content:space-between; gap:12px; }
-  .pr { font-size:12px; color:var(--dim); border:1px solid var(--line2); padding:0 7px; border-radius:6px; height:fit-content; }
+  .pr { font-size:12px; color:var(--dim); border:1px solid var(--line2); padding:0 7px; border-radius:6px; height:fit-content; white-space:nowrap; }
   .pr.P1 { color:var(--fg); border-color:var(--fg); }
-  .sum { margin:4px 0 6px; color:#e6e6e6; }
+  .pr.P0 { color:#000; background:var(--fg); border-color:var(--fg); }
+  .sum { margin:4px 0 6px; color:#e6e6e6; white-space:pre-line; }
   .meta { font-size:13px; color:var(--dim); }
   .meta a { color:var(--dim); }
-  .actions { margin-top:8px; display:flex; gap:14px; font-size:13px; }
-  .actions button { border:none; padding:0; color:var(--dim); cursor:pointer; background:none; }
+  .actions { margin-top:8px; display:flex; gap:14px; font-size:13px; flex-wrap:wrap; }
+  .actions button { border:none; padding:0; color:var(--dim); background:none; }
   .actions button:hover { color:var(--fg); }
-  .menu, .why { margin-top:8px; padding:10px 12px; border:1px solid var(--line2); border-radius:8px; font-size:13px; }
-  .menu button { display:block; width:100%; text-align:left; border:none; padding:6px 0; color:var(--fg); cursor:pointer; background:none; }
+  .menu, .why, .panel { margin-top:8px; padding:10px 12px; border:1px solid var(--line2); border-radius:8px; font-size:13px; }
+  .menu button { display:block; width:100%; text-align:left; border:none; padding:6px 0; color:var(--fg); background:none; }
+  .menu label { display:flex; gap:8px; align-items:center; color:var(--dim); padding:4px 0 8px; }
   .why p { margin:2px 0; color:#ddd; }
-  .mock { font-size:11px; border:1px solid var(--line2); padding:0 5px; border-radius:4px; margin-left:4px; }
+  .chip { font-size:11px; border:1px solid var(--line2); padding:0 5px; border-radius:4px; margin-left:4px; }
   .empty { color:var(--dim); padding:40px 0; text-align:center; }
-  .rule { display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--line); font-size:14px; }
+  .row { display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid var(--line); gap:12px; }
+  .row.click { cursor:pointer; }
+  .row.click:hover .name { text-decoration:underline; }
+  .count { color:var(--dim); font-size:13px; white-space:nowrap; }
+  .count b { color:var(--fg); font-weight:600; }
   nav { position:fixed; bottom:0; left:0; right:0; background:#000; border-top:1px solid var(--line);
-    display:flex; justify-content:center; gap:34px; padding:12px; font-size:14px; }
-  nav button { border:none; color:var(--dim); cursor:pointer; background:none; }
+    display:flex; justify-content:center; flex-wrap:wrap; gap:6px 26px; padding:12px; font-size:14px; }
+  nav button { border:none; color:var(--dim); background:none; }
   nav button.on { color:var(--fg); }
   .addrow { display:flex; gap:8px; margin:12px 0 4px; flex-wrap:wrap; }
   .addrow select, .addrow input, .addrow button { padding:9px 10px; }
   .addrow input { flex:1; min-width:180px; }
-  .addrow button { cursor:pointer; border-color:var(--fg); }
-  .src { padding:12px 0; border-bottom:1px solid var(--line); }
-  .src .err { color:#fff; font-size:13px; margin-top:2px; }
-  .src .err::before { content:"! "; font-weight:700; }
-  #quick { flex-wrap:wrap; margin:6px 0 10px; }
-  #toast { position:fixed; bottom:62px; left:50%; transform:translateX(-50%); border:1px solid var(--fg);
-    background:#000; padding:8px 14px; border-radius:8px; font-size:13px; display:none; }
+  .addrow button { border-color:var(--fg); }
+  .err { color:#fff; font-size:13px; margin-top:2px; }
+  .err::before { content:"! "; font-weight:700; }
+  .answer { white-space:pre-line; margin:16px 0 4px; padding:14px; border:1px solid var(--fg); border-radius:8px; }
+  .stat { display:flex; gap:22px; flex-wrap:wrap; margin:6px 0 4px; }
+  .stat div { font-size:13px; color:var(--dim); }
+  .stat b { display:block; font-size:22px; color:var(--fg); font-weight:600; }
+  #toast { position:fixed; bottom:70px; left:50%; transform:translateX(-50%); border:1px solid var(--fg);
+    background:#000; padding:8px 14px; border-radius:8px; font-size:13px; display:none; z-index:10; max-width:90vw; }
 </style>
 </head>
 <body>
 <main>
   <h1>ExInfo.</h1>
-  <div id="feedView">
-    <input id="q" placeholder="Search your information…" autocomplete="off">
+
+  <section id="feedView">
+    <input id="q" class="big" placeholder="Search your information…" autocomplete="off" aria-label="Search">
     <div class="tabs" id="tabs">
       <button data-tab="all" class="on">All</button>
       <button data-tab="important">Important</button>
@@ -69,8 +82,29 @@
       </select>
     </div>
     <div id="feed"></div>
-  </div>
-  <div id="srcView" hidden>
+  </section>
+
+  <section id="digestView" hidden>
+    <div class="tabs" id="digestTabs">
+      <button data-h="24" class="on">Last 24 hours</button><button data-h="72">3 days</button><button data-h="168">7 days</button>
+    </div>
+    <div id="digest"></div>
+  </section>
+
+  <section id="askView" hidden>
+    <form id="askForm" class="addrow">
+      <input id="askQ" placeholder="Ask about anything ExInfo has collected…" autocomplete="off" aria-label="Question" maxlength="500">
+      <button type="submit">Ask</button>
+    </form>
+    <div class="actions" id="askExamples"></div>
+    <div id="askOut"></div>
+  </section>
+
+  <section id="memView" hidden>
+    <div id="mem"></div>
+  </section>
+
+  <section id="srcView" hidden>
     <p class="meta">Where ExInfo reads from. New posts are pulled automatically every 30 minutes.</p>
     <form id="srcForm" class="addrow">
       <select id="srcType" aria-label="Source type">
@@ -79,7 +113,7 @@
         <option value="youtube|search">YouTube · topic search</option>
         <option value="web|rss">Website / blog · RSS feed</option>
       </select>
-      <input id="srcValue" required>
+      <input id="srcValue" required aria-label="Source">
       <button type="submit">Add</button>
     </form>
     <p class="meta" id="srcHint"></p>
@@ -89,111 +123,236 @@
       <button id="syncAll">↻ Sync all now</button>
       <button id="clearMock">Remove MOCK posts</button>
     </div>
-  </div>
-  <div id="prefView" hidden>
-    <p class="meta">What ExInfo has learned. Undo any rule to restore what it pushed down.</p>
+  </section>
+
+  <section id="prefView" hidden>
+    <h2>Learned preferences</h2>
+    <p class="meta">What ExInfo has learned from "Not interested" and saves. Undo any rule to restore what it pushed down.</p>
     <div id="rules"></div>
     <div class="actions" style="margin-top:16px"><button id="reset">Reset all learned preferences</button></div>
-  </div>
+    <h2>People auto-filed into sections</h2>
+    <div id="people"></div>
+  </section>
 </main>
-<nav>
+
+<nav aria-label="Main">
   <button data-view="feed" class="on">Home</button>
+  <button data-view="digest">Digest</button>
+  <button data-view="ask">Ask</button>
+  <button data-view="mem">Memory</button>
   <button data-view="src">Sources</button>
-  <button data-view="pref">Preferences</button>
+  <button data-view="pref">Settings</button>
 </nav>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 const API = location.origin + "/api";
 const NAMES = {x:"X",reddit:"Reddit",youtube:"YouTube",instagram:"Instagram",facebook:"Facebook",linkedin:"LinkedIn",whatsapp:"WhatsApp",web:"Web"};
-let tab = "all";
+const CATS = {career:"career",competition:"competitions",ai_tech:"AI & tech",travel:"travel",gaming:"gaming",
+  entertainment:"entertainment",motivational:"motivational",promotional:"promotional",other:"other"};
+let tab = "all", view = "feed", FOLDERS = [], openFolder = null, memUnreadOnly = false, digestHours = 24;
+const $ = (id) => document.getElementById(id);
 
 // All collected text is untrusted: build DOM with textContent, never innerHTML.
 function el(tag, attrs = {}, ...kids) {
   const n = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
-    if (k === "class") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+    if (v == null || v === false) continue;
+    if (k === "class") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v === true ? "" : v);
   }
-  for (const c of kids) if (c != null) n.append(c);
+  for (const c of kids) if (c != null && c !== false) n.append(c);
   return n;
 }
 function ago(iso) {
-  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
   if (m < 60) return m + " min ago"; const h = Math.round(m / 60);
   return h < 24 ? h + " h ago" : Math.round(h / 24) + " d ago";
 }
-function toast(t) { const n = document.getElementById("toast"); n.textContent = t; n.style.display = "block";
-  clearTimeout(toast.t); toast.t = setTimeout(() => n.style.display = "none", 2200); }
+function toast(t) { const n = $("toast"); n.textContent = t; n.style.display = "block";
+  clearTimeout(toast.t); toast.t = setTimeout(() => n.style.display = "none", 2600); }
 function safeUrl(u) { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch { return null; } }
-
-async function load() {
-  const p = new URLSearchParams();
-  const q = document.getElementById("q").value.trim(); if (q) p.set("q", q);
-  const plat = document.getElementById("platform").value; if (plat) p.set("platform", plat);
-  if (tab === "saved") p.set("saved", "true");
-  if (tab === "hidden") p.set("include_suppressed", "true");
-  let items = await (await fetch(`${API}/feed?${p}`)).json();
-  if (tab === "important") items = items.filter(i => i.priority === "P1");
-  if (tab === "hidden") items = items.filter(i => i.priority === "P4" || i.priority === "SUPPRESSED");
-  const box = document.getElementById("feed"); box.replaceChildren();
-  if (!items.length) { box.append(el("div", {class:"empty"}, "Nothing here.")); return; }
-  for (const it of items) box.append(card(it));
+async function api(path, opts = {}) {
+  if (opts.json !== undefined) { opts.body = JSON.stringify(opts.json); opts.headers = {"Content-Type":"application/json"}; delete opts.json; }
+  try {
+    const r = await fetch(API + path, opts);
+    const body = r.status === 204 ? null : await r.json().catch(() => null);
+    if (!r.ok) { toast(typeof body?.detail === "string" ? body.detail : `Something went wrong (${r.status})`); return null; }
+    return body ?? {};
+  } catch { toast("Can't reach ExInfo — is the backend running?"); return null; }
 }
+function refresh() { ({feed: load, digest: loadDigest, ask: () => {}, mem: loadMemory, src: loadSources, pref: loadPrefs})[view](); }
+async function loadFolders() { FOLDERS = (await api("/folders")) || FOLDERS; return FOLDERS; }
 
-function card(it) {
+// ---------- post card ----------
+function card(it, opts = {}) {
   const extra = el("div");
   const url = safeUrl(it.source_url);
-  const meta = el("div", {class:"meta"}, `${NAMES[it.platform] || it.platform}${it.author ? " · " + it.author : ""} · ${ago(it.published_at || it.collected_at)} · ${it.category}`);
-  if (url) meta.append(" · ", el("a", {href:url, target:"_blank", rel:"noopener noreferrer"}, "Original ↗"));
-  if (it.is_mock) meta.append(el("span", {class:"mock"}, "MOCK"));
+  const meta = el("div", {class:"meta"},
+    `${opts.n ? `[${opts.n}] ` : ""}${NAMES[it.platform] || it.platform}${it.author ? " · " + it.author : ""} · ${ago(it.published_at || it.collected_at)} · ${CATS[it.category] || it.category}`);
+  if (it.folder && !opts.inFolder) meta.append(" · ", el("span", {}, "▸ " + it.folder));
+  if (url) meta.append(" · ", el("a", {href:url, target:"_blank", rel:"noopener noreferrer",
+    onclick: () => { if (!it.read) api(`/content/${it.id}`, {method:"PATCH", json:{read:true}}); }}, "Original ↗"));
+  if (it.is_mock) meta.append(el("span", {class:"chip"}, "MOCK"));
+  const show = (node) => extra.replaceChildren(extra.firstChild?.dataset?.k === node.dataset.k ? "" : node);
   const fb = (scope, label) => el("button", {onclick: async () => {
-    await fetch(`${API}/content/${it.id}/feedback`, {method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({feedback_type:"dislike", scope})});
-    toast(label); load(); }}, label);
-  return el("div", {class: "item" + (["P4","SUPPRESSED"].includes(it.priority) ? " low" : "")},
-    el("div", {class:"title"}, el("span", {}, it.title || it.summary.slice(0, 80)), el("span", {class:"pr " + it.priority}, it.priority === "SUPPRESSED" ? "Hidden" : it.priority)),
+    if (await api(`/content/${it.id}/feedback`, {method:"POST", json:{feedback_type:"dislike", scope}})) { toast(label); refresh(); } }}, label);
+
+  const fileMenu = () => {
+    const always = el("input", {type:"checkbox", id:"al" + it.id});
+    const m = el("div", {class:"menu", "data-k":"file"},
+      it.author ? el("label", {for:"al" + it.id}, always, `Always file ${it.author}'s posts here`) : null,
+      ...FOLDERS.map(f => el("button", {onclick: async () => {
+        const r = await api(`/content/${it.id}/file`, {method:"POST", json:{folder_id:f.id, always_for_author: always.checked}});
+        if (r) { toast(`Filed in ${f.name}${always.checked ? ` · future posts from ${it.author} too` : ""}`); loadFolders(); refresh(); } }},
+        (it.folder_id === f.id ? "✓ " : "") + f.name)),
+      it.folder_id ? el("button", {onclick: async () => { if (await api(`/content/${it.id}/file`, {method:"POST", json:{folder_id:null}})) { toast("Removed from section"); refresh(); } }}, "Remove from section") : null);
+    show(m);
+  };
+  const prioMenu = () => show(el("div", {class:"menu", "data-k":"prio"},
+    ...[["P0","P0 — Critical, must not miss"],["P1","P1 — High"],["P2","P2 — Normal"],["P3","P3 — Keep for later"],["none","Automatic (let ExInfo decide)"]]
+      .map(([v, label]) => el("button", {onclick: async () => { if (await api(`/content/${it.id}`, {method:"PATCH", json:{manual_priority:v}})) { toast(v === "none" ? "Priority: automatic" : `Priority set to ${v}`); refresh(); } }},
+        ((it.manual_priority || "none") === v ? "✓ " : "") + label))));
+
+  const low = ["P4","SUPPRESSED"].includes(it.priority);
+  return el("article", {class: "item" + (low ? " low" : "") + (opts.inFolder && it.read ? " isread" : "")},
+    el("div", {class:"title"}, el("span", {}, it.title || it.summary.slice(0, 90)),
+      el("span", {class:"pr " + it.priority, title: it.manual_priority ? "Set by you" : "Set by ExInfo"}, it.priority === "SUPPRESSED" ? "Hidden" : it.priority)),
     it.title ? el("div", {class:"sum"}, it.summary) : null,
     meta,
     el("div", {class:"actions"},
-      el("button", {onclick: async () => { await fetch(`${API}/content/${it.id}/save`, {method:"POST"}); toast(it.saved ? "Removed from saved" : "Saved"); load(); }}, it.saved ? "♥ Saved" : "♡ Save"),
-      el("button", {onclick: () => { extra.replaceChildren(el("div", {class:"menu"},
-        fb("global", `I don't like ${it.category} content anywhere`),
-        fb("platform", `Not ${it.category} on ${NAMES[it.platform] || it.platform}`),
+      el("button", {onclick: async () => { if (await api(`/content/${it.id}/save`, {method:"POST"})) { toast(it.saved ? "Removed from saved" : "Saved"); refresh(); } }}, it.saved ? "♥ Saved" : "♡ Save"),
+      el("button", {onclick: fileMenu}, it.folder ? "▸ Move" : "▸ File"),
+      el("button", {onclick: prioMenu}, "Priority"),
+      opts.inFolder ? el("button", {onclick: async () => { if (await api(`/content/${it.id}`, {method:"PATCH", json:{read:!it.read}})) { loadFolders(); refresh(); } }}, it.read ? "Mark unread" : "✓ Mark read") : null,
+      el("button", {onclick: () => show(el("div", {class:"menu", "data-k":"no"},
+        fb("global", `I don't like ${CATS[it.category] || it.category} content anywhere`),
+        fb("platform", `Not ${CATS[it.category] || it.category} on ${NAMES[it.platform] || it.platform}`),
         it.author ? fb("source", `Nothing from ${it.author}`) : null,
-        fb("single_item", "Hide just this post"))); }}, "Not interested"),
-      el("button", {onclick: () => { extra.replaceChildren(el("div", {class:"why"}, ...it.why.map(w => el("p", {}, w)),
-        el("p", {class:"meta"}, `Score ${it.score.toFixed(2)}`))); }}, "Why this ranking?")),
+        fb("single_item", "Hide just this post")))}, "Not interested"),
+      el("button", {onclick: () => show(el("div", {class:"why", "data-k":"why"}, ...it.why.map(w => el("p", {}, w)),
+        el("p", {class:"meta"}, `Score ${it.score.toFixed(2)}`)))}, "Why?")),
     extra);
 }
+function list(box, items, opts, emptyText) {
+  box.replaceChildren();
+  if (!items.length) { box.append(el("div", {class:"empty"}, emptyText || "Nothing here.")); return; }
+  items.forEach((it, i) => box.append(card(it, {...opts, n: opts?.numbered ? i + 1 : 0})));
+}
 
-async function loadRules() {
-  const rules = (await (await fetch(`${API}/preferences`)).json()).filter(r => r.active);
-  const box = document.getElementById("rules"); box.replaceChildren();
-  if (!rules.length) { box.append(el("div", {class:"empty"}, "No learned preferences yet.")); return; }
-  for (const r of rules) {
-    const t = r.target, s = r.sentiment === "negative" ? "Less" : "More";
-    const what = r.scope === "global" ? `${t.category} content, everywhere`
-      : r.scope === "platform" ? `${t.category} on ${NAMES[t.platform]}`
-      : r.scope === "source" ? `posts from ${t.author}` : "one hidden post";
-    box.append(el("div", {class:"rule"}, el("span", {}, `${s}: ${what} (strength ${r.strength.toFixed(2)}, ${r.hits}×)`),
-      el("div", {class:"actions"}, el("button", {onclick: async () => { await fetch(`${API}/preferences/${r.id}`, {method:"DELETE"}); loadRules(); }}, "Undo"))));
+// ---------- home ----------
+async function load() {
+  const p = new URLSearchParams();
+  const q = $("q").value.trim(); if (q) p.set("q", q);
+  const plat = $("platform").value; if (plat) p.set("platform", plat);
+  if (tab === "saved") p.set("saved", "true");
+  if (tab === "hidden") p.set("include_suppressed", "true");
+  let items = await api(`/feed?${p}`); if (!items) return;
+  if (tab === "important") items = items.filter(i => i.priority === "P0" || i.priority === "P1");
+  if (tab === "hidden") items = items.filter(i => i.priority === "P4" || i.priority === "SUPPRESSED");
+  list($("feed"), items, {}, q ? "No matches." : tab === "all" ? "Nothing yet — add something in Sources." : "Nothing here.");
+}
+
+// ---------- digest ----------
+async function loadDigest() {
+  const d = await api(`/digest?hours=${digestHours}`); if (!d) return;
+  const box = $("digest"); box.replaceChildren();
+  const span = {24:"the last 24 hours", 72:"the last 3 days", 168:"the last 7 days"}[digestHours];
+  if (!d.total_new) { box.append(el("div", {class:"empty"}, `Nothing new in ${span}.`)); return; }
+  const kept = d.total_new - d.pushed_down;
+  box.append(el("p", {}, `${d.total_new} new item${d.total_new === 1 ? "" : "s"} in ${span}. `
+    + `${kept} worth a look; ${d.pushed_down} pushed down by your preferences.`));
+  box.append(el("div", {class:"stat"}, ...Object.entries(d.by_platform).map(([p, n]) => el("div", {}, el("b", {}, String(n)), NAMES[p] || p))));
+  if (Object.keys(d.by_section).length)
+    box.append(el("p", {class:"meta"}, "By section: " + Object.entries(d.by_section).map(([s, n]) => `${s} ${n}`).join(" · ")));
+  box.append(el("h2", {}, "Most important"));
+  const top = el("div"); list(top, d.top, {}, "Nothing stood out."); box.append(top);
+  if (d.opportunities.length) {
+    box.append(el("h2", {}, "Opportunities"));
+    const o = el("div"); list(o, d.opportunities, {}); box.append(o);
   }
 }
 
-document.getElementById("tabs").addEventListener("click", e => {
-  const b = e.target.closest("button[data-tab]"); if (!b) return;
-  tab = b.dataset.tab; document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b)); load();
-});
-document.getElementById("platform").addEventListener("change", load);
-let deb; document.getElementById("q").addEventListener("input", () => { clearTimeout(deb); deb = setTimeout(load, 250); });
-document.querySelector("nav").addEventListener("click", e => {
-  const b = e.target.closest("button[data-view]"); if (!b) return;
-  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
-  const v = b.dataset.view;
-  for (const id of ["feed", "src", "pref"]) document.getElementById(id + "View").hidden = id !== v;
-  ({feed: load, src: loadSources, pref: loadRules})[v]();
-});
-document.getElementById("reset").addEventListener("click", async () => { await fetch(`${API}/preferences`, {method:"DELETE"}); loadRules(); toast("Preferences reset"); });
+// ---------- ask ----------
+const EXAMPLES = ["What have my friends been up to?", "Any opportunities this week?", "What's new about AI today?", "What did I save?"];
+for (const q of EXAMPLES) $("askExamples").append(el("button", {type:"button", onclick: () => { $("askQ").value = q; ask(); }}, q));
+async function ask() {
+  const question = $("askQ").value.trim(); if (question.length < 2) return;
+  const out = $("askOut"); out.replaceChildren(el("p", {class:"meta"}, "Thinking…"));
+  const r = await api("/ask", {method:"POST", json:{question}});
+  if (!r) { out.replaceChildren(); return; }
+  out.replaceChildren(el("div", {class:"answer"}, r.answer),
+    el("p", {class:"meta"}, r.used_ai ? "Written by AI from the posts below." : "Matching posts from your collection. Add an AI key in backend/.env for written answers."));
+  if (r.sources.length) { out.append(el("h2", {}, "Sources")); const s = el("div"); list(s, r.sources, {numbered:true}); out.append(s); }
+}
+$("askForm").addEventListener("submit", e => { e.preventDefault(); ask(); });
+
+// ---------- memory ----------
+async function loadMemory() {
+  await loadFolders();
+  const box = $("mem"); box.replaceChildren();
+  if (openFolder) {
+    const f = FOLDERS.find(x => x.id === openFolder);
+    if (!f) { openFolder = null; return loadMemory(); }
+    const p = new URLSearchParams({folder_id: f.id, include_suppressed: "true"}); if (memUnreadOnly) p.set("unread", "true");
+    const items = (await api(`/feed?${p}`)) || [];
+    box.append(
+      el("div", {class:"actions"}, el("button", {onclick: () => { openFolder = null; loadMemory(); }}, "← All sections")),
+      el("div", {class:"title", style:"margin-top:12px;font-size:18px"}, el("span", {}, f.name), el("span", {class:"count"}, `${f.total} item${f.total === 1 ? "" : "s"} · ${f.unread} unread`)),
+      el("p", {class:"meta"}, [
+        f.auto_categories.length ? "Auto-collects: " + f.auto_categories.map(c => CATS[c] || c).join(", ") : null,
+        f.people.length ? "People: " + f.people.join(", ") : null,
+      ].filter(Boolean).join(" · ") || "Add posts here with ▸ File on any post."),
+      el("div", {class:"actions"},
+        el("button", {onclick: () => { memUnreadOnly = !memUnreadOnly; loadMemory(); }}, memUnreadOnly ? "Show all" : "Unread only"),
+        el("button", {onclick: async () => { if (await api(`/folders/${f.id}/read-all`, {method:"POST"})) { toast("All marked read"); loadMemory(); } }}, "Mark all read"),
+        el("button", {onclick: async () => {
+          const name = prompt("Rename section", f.name); if (!name || name === f.name) return;
+          if (await api(`/folders/${f.id}`, {method:"PATCH", json:{name, auto_categories:f.auto_categories}})) loadMemory(); }}, "Rename"),
+        el("button", {onclick: async () => {
+          if (!confirm(`Delete the section "${f.name}"? Its posts stay in ExInfo, just unfiled.`)) return;
+          if (await api(`/folders/${f.id}`, {method:"DELETE"})) { openFolder = null; toast("Section deleted"); loadMemory(); } }}, "Delete section")));
+    const l = el("div"); list(l, items, {inFolder:true}, memUnreadOnly ? "All read." : "Nothing in this section yet."); box.append(l);
+    return;
+  }
+  const form = el("form", {class:"addrow"}, el("input", {id:"newFolder", placeholder:"New section, e.g. Cricket, College, Music", maxlength:"80", "aria-label":"New section name"}),
+    el("button", {type:"submit"}, "+ Add"));
+  form.addEventListener("submit", async e => { e.preventDefault(); const name = $("newFolder").value.trim(); if (!name) return;
+    if (await api("/folders", {method:"POST", json:{name}})) { toast(`Created ${name}`); loadMemory(); } });
+  box.append(el("p", {class:"meta"}, "Your memory, organised. Posts land here automatically by topic or person — or file any post yourself."), form);
+  for (const f of FOLDERS) {
+    const row = el("div", {class:"row click", tabindex:"0", role:"button", onclick: () => { openFolder = f.id; memUnreadOnly = false; loadMemory(); },
+      onkeydown: e => { if (e.key === "Enter") { openFolder = f.id; loadMemory(); } }},
+      el("div", {}, el("div", {class:"name"}, f.name),
+        el("div", {class:"meta"}, [f.auto_categories.length ? f.auto_categories.map(c => CATS[c] || c).join(", ") : null,
+          f.people.length ? `${f.people.length} ${f.people.length === 1 ? "person" : "people"}` : null].filter(Boolean).join(" · ") || "Filed by you")),
+      el("div", {class:"count"}, f.unread ? el("b", {}, `${f.unread} new`) : null, f.unread ? " · " : "", `${f.total}`));
+    box.append(row);
+  }
+}
+
+// ---------- settings ----------
+async function loadPrefs() {
+  const rules = ((await api("/preferences")) || []).filter(r => r.active);
+  const box = $("rules"); box.replaceChildren();
+  if (!rules.length) box.append(el("div", {class:"empty"}, "No learned preferences yet."));
+  for (const r of rules) {
+    const t = r.target, s = r.sentiment === "negative" ? "Less" : "More";
+    const c = CATS[t.category] || t.category;
+    const what = r.scope === "global" ? `${c} content, everywhere` : r.scope === "platform" ? `${c} on ${NAMES[t.platform]}`
+      : r.scope === "source" ? `posts from ${t.author}` : "one hidden post";
+    box.append(el("div", {class:"row"}, el("span", {}, `${s}: ${what}`, el("span", {class:"count"}, ` · strength ${r.strength.toFixed(2)}, ${r.hits}×`)),
+      el("div", {class:"actions"}, el("button", {onclick: async () => { await api(`/preferences/${r.id}`, {method:"DELETE"}); loadPrefs(); }}, "Undo"))));
+  }
+  const people = (await api("/people")) || [];
+  const pb = $("people"); pb.replaceChildren();
+  if (!people.length) pb.append(el("p", {class:"meta"}, "None yet. On any post: ▸ File → tick \"Always file …'s posts here\"."));
+  for (const p of people) pb.append(el("div", {class:"row"}, el("span", {}, `${p.author} → ${p.folder}`, el("span", {class:"count"}, p.platform ? ` · ${NAMES[p.platform] || p.platform}` : "")),
+    el("div", {class:"actions"}, el("button", {onclick: async () => { await api(`/people/${p.id}`, {method:"DELETE"}); loadPrefs(); }}, "Remove"))));
+}
+$("reset").addEventListener("click", async () => { if (!confirm("Forget everything ExInfo has learned about what you dislike?")) return;
+  await api("/preferences", {method:"DELETE"}); loadPrefs(); toast("Preferences reset"); });
+
+// ---------- sources ----------
 const HINTS = {
   "reddit|subreddit": ["MachineLearning", "Subreddit name. Needs Reddit API keys in backend/.env (free, 2 min)."],
   "youtube|channel": ["UCxxxxxxxxxxxxxxxxxxxxxx", "Channel ID (starts with UC). Channel page → About → Share → Copy channel ID. No key needed."],
@@ -205,48 +364,58 @@ const QUICK = [
   ["arXiv cs.AI papers", "web|rss", "https://rss.arxiv.org/rss/cs.AI"],
   ["arXiv eess.SP (signal processing)", "web|rss", "https://rss.arxiv.org/rss/eess.SP"],
 ];
-function setHint() { const [ph, h] = HINTS[document.getElementById("srcType").value];
-  document.getElementById("srcValue").placeholder = ph; document.getElementById("srcHint").textContent = h; }
-document.getElementById("srcType").addEventListener("change", setHint); setHint();
-
+function setHint() { const [ph, h] = HINTS[$("srcType").value]; $("srcValue").placeholder = ph; $("srcHint").textContent = h; }
+$("srcType").addEventListener("change", setHint); setHint();
 async function addSource(type, value, label) {
   const [platform, kind] = type.split("|");
   toast("Adding and fetching…");
-  const r = await fetch(`${API}/sources`, {method:"POST", headers:{"Content-Type":"application/json"},
-    body: JSON.stringify({platform, kind, value, label: label || null})});
-  const body = await r.json();
-  if (!r.ok) { toast(typeof body.detail === "string" ? body.detail : "Check the value and try again"); return; }
+  const body = await api("/sources", {method:"POST", json:{platform, kind, value, label: label || null}});
+  if (!body) return;
   toast(body.last_error ? "Added, but: " + body.last_error : `Added · ${body.last_added} new posts`);
   loadSources();
 }
-document.getElementById("srcForm").addEventListener("submit", e => { e.preventDefault();
-  const v = document.getElementById("srcValue"); addSource(document.getElementById("srcType").value, v.value.trim()); v.value = ""; });
-for (const [label, type, url] of QUICK)
-  document.getElementById("quick").append(el("button", {type:"button", onclick: () => addSource(type, url, label)}, "+ " + label));
-
+$("srcForm").addEventListener("submit", e => { e.preventDefault(); const v = $("srcValue"); addSource($("srcType").value, v.value.trim()); v.value = ""; });
+for (const [label, type, url] of QUICK) $("quick").append(el("button", {type:"button", onclick: () => addSource(type, url, label)}, "+ " + label));
 async function loadSources() {
-  const list = await (await fetch(`${API}/sources`)).json();
-  const box = document.getElementById("sources"); box.replaceChildren();
-  if (!list.length) { box.append(el("div", {class:"empty"}, "No sources yet. Add one above.")); return; }
+  const items = await api("/sources"); if (!items) return;
+  const box = $("sources"); box.replaceChildren();
+  if (!items.length) { box.append(el("div", {class:"empty"}, "No sources yet. Add one above.")); return; }
   const KIND = {subreddit:"r/", channel:"channel ", search:"search: ", rss:""};
-  for (const s of list) {
-    const name = s.label || (KIND[s.kind] ?? "") + s.value;
+  for (const s of items) {
     const status = s.last_synced_at ? `${s.last_added} new last sync · ${ago(s.last_synced_at)}` : "not synced yet";
-    box.append(el("div", {class:"src"},
-      el("div", {class:"title"}, el("span", {}, name), el("span", {class:"pr"}, NAMES[s.platform] || s.platform)),
+    box.append(el("div", {class:"item"},
+      el("div", {class:"title"}, el("span", {}, s.label || (KIND[s.kind] ?? "") + s.value), el("span", {class:"pr"}, NAMES[s.platform] || s.platform)),
       el("div", {class:"meta"}, status),
       s.last_error ? el("div", {class:"err"}, s.last_error) : null,
       el("div", {class:"actions"},
-        el("button", {onclick: async () => { toast("Syncing…"); await fetch(`${API}/sources/${s.id}/sync`, {method:"POST"}); loadSources(); }}, "↻ Sync"),
-        el("button", {onclick: async () => { await fetch(`${API}/sources/${s.id}`, {method:"DELETE"}); loadSources(); }}, "Remove"))));
+        el("button", {onclick: async () => { toast("Syncing…"); await api(`/sources/${s.id}/sync`, {method:"POST"}); loadSources(); }}, "↻ Sync"),
+        el("button", {onclick: async () => { await api(`/sources/${s.id}`, {method:"DELETE"}); loadSources(); }}, "Remove"))));
   }
 }
-document.getElementById("syncAll").addEventListener("click", async () => { toast("Syncing all sources…");
-  const r = await (await fetch(`${API}/sync`, {method:"POST"})).json(); toast(`${r.added} new posts${r.errors ? ` · ${r.errors} with errors` : ""}`); loadSources(); });
-document.getElementById("clearMock").addEventListener("click", async () => {
-  const r = await (await fetch(`${API}/mock-data`, {method:"DELETE"})).json(); toast(`Removed ${r.deleted} mock posts`); });
+$("syncAll").addEventListener("click", async () => { toast("Syncing all sources…");
+  const r = await api("/sync", {method:"POST"}); if (r) toast(`${r.added} new posts${r.errors ? ` · ${r.errors} with errors` : ""}`); loadSources(); });
+$("clearMock").addEventListener("click", async () => { const r = await api("/mock-data", {method:"DELETE"}); if (r) toast(`Removed ${r.deleted} mock posts`); });
 
-load();
+// ---------- navigation ----------
+$("tabs").addEventListener("click", e => {
+  const b = e.target.closest("button[data-tab]"); if (!b) return;
+  tab = b.dataset.tab; document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b)); load();
+});
+$("digestTabs").addEventListener("click", e => {
+  const b = e.target.closest("button[data-h]"); if (!b) return;
+  digestHours = Number(b.dataset.h); document.querySelectorAll("#digestTabs button").forEach(x => x.classList.toggle("on", x === b)); loadDigest();
+});
+$("platform").addEventListener("change", load);
+let deb; $("q").addEventListener("input", () => { clearTimeout(deb); deb = setTimeout(load, 250); });
+function go(v) {
+  view = v;
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x.dataset.view === v));
+  for (const id of ["feed", "digest", "ask", "mem", "src", "pref"]) $(id + "View").hidden = id !== v;
+  if (v === "ask") $("askQ").focus();
+  refresh();
+}
+document.querySelector("nav").addEventListener("click", e => { const b = e.target.closest("button[data-view]"); if (b) go(b.dataset.view); });
+loadFolders().then(load);
 </script>
 </body>
 </html>

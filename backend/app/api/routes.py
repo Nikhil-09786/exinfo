@@ -8,12 +8,13 @@ from app.core.config import settings
 from app.database import get_db
 from app.intelligence.classifier import classify, content_hash, summarize
 from app.intelligence.ranker import apply_feedback, rank
-from app.models import ContentItem, Feedback, PreferenceRule
+from app.memory import auto_file
+from app.models import ContentItem, Feedback, MemoryFolder, PreferenceRule
 from app.schemas import ContentIn, FeedbackIn, FeedItem, RuleOut
 
 router = APIRouter(prefix="/api")
 
-PRIORITY_ORDER = {"P1": 0, "P2": 1, "P3": 2, "P4": 3, "SUPPRESSED": 4}
+PRIORITY_ORDER = {"P0": -1, "P1": 0, "P2": 1, "P3": 2, "P4": 3, "SUPPRESSED": 4}
 
 
 def _interests() -> list[str]:
@@ -25,15 +26,28 @@ def _utc(dt: datetime | None) -> datetime | None:
     return dt.replace(tzinfo=timezone.utc) if dt and dt.tzinfo is None else dt
 
 
-def _to_feed_item(item: ContentItem, rules: list[PreferenceRule]) -> FeedItem:
+def folder_names(db: Session) -> dict[str, str]:
+    return dict(db.execute(select(MemoryFolder.id, MemoryFolder.name)).all())
+
+
+def to_feed_item(item: ContentItem, rules: list[PreferenceRule], folders: dict[str, str] | None = None) -> FeedItem:
     item.published_at, item.collected_at = _utc(item.published_at), _utc(item.collected_at)
     r = rank(item, rules, _interests())
+    priority, why = r.priority, r.why
+    if item.manual_priority:  # your choice always beats the algorithm
+        priority = item.manual_priority
+        why = [f"You set this to {item.manual_priority} yourself."] + why
     return FeedItem(
         id=item.id, platform=item.platform, source_url=item.source_url, author=item.author,
         title=item.title, summary=item.summary or summarize(item.original_text),
         category=item.category, published_at=item.published_at, collected_at=item.collected_at,
-        saved=item.saved, is_mock=item.is_mock, score=r.score, priority=r.priority, why=r.why,
+        saved=item.saved, is_mock=item.is_mock, content_type=item.content_type or "post",
+        folder_id=item.folder_id, folder=(folders or {}).get(item.folder_id or ""),
+        read=bool(item.read), manual_priority=item.manual_priority,
+        score=r.score, priority=priority, why=why,
     )
+
+
 
 
 def ingest(db: Session, data: ContentIn, is_mock: bool = False, source_id: str | None = None,
@@ -52,6 +66,7 @@ def ingest(db: Session, data: ContentIn, is_mock: bool = False, source_id: str |
         published_at=data.published_at, is_mock=is_mock, is_duplicate=dup is not None,
         external_id=data.external_id, source_id=source_id,
     )
+    auto_file(db, item)
     db.add(item)
     if commit:
         db.commit()
@@ -73,7 +88,7 @@ def create_content(data: ContentIn, db: Session = Depends(get_db)):
     if item is None:
         raise HTTPException(409, "Already in ExInfo")
     rules = list(db.scalars(select(PreferenceRule)))
-    return _to_feed_item(item, rules)
+    return to_feed_item(item, rules, folder_names(db))
 
 
 @router.get("/feed", response_model=list[FeedItem])
@@ -82,6 +97,8 @@ def feed(
     platform: str | None = None,
     category: str | None = None,
     saved: bool | None = None,
+    folder_id: str | None = None,
+    unread: bool | None = None,
     q: str | None = Query(default=None, max_length=200),
     include_suppressed: bool = False,
     limit: int = Query(default=100, le=500),
@@ -94,13 +111,20 @@ def feed(
         stmt = stmt.where(ContentItem.category == category)
     if saved is not None:
         stmt = stmt.where(ContentItem.saved == saved)
+    if folder_id == "none":
+        stmt = stmt.where(ContentItem.folder_id.is_(None))
+    elif folder_id:
+        stmt = stmt.where(ContentItem.folder_id == folder_id)
+    if unread is not None:
+        stmt = stmt.where(ContentItem.read.is_(not unread))
     if q:
         like = f"%{q}%"
         stmt = stmt.where(or_(ContentItem.original_text.ilike(like), ContentItem.title.ilike(like),
                               ContentItem.author.ilike(like)))
     items = list(db.scalars(stmt))
     rules = list(db.scalars(select(PreferenceRule)))
-    out = [_to_feed_item(i, rules) for i in items]
+    names = folder_names(db)
+    out = [to_feed_item(i, rules, names) for i in items]
     if not include_suppressed:
         out = [f for f in out if f.priority != "SUPPRESSED"]
     out.sort(key=lambda f: (PRIORITY_ORDER[f.priority], -f.score))
@@ -117,7 +141,7 @@ def toggle_save(content_id: str, db: Session = Depends(get_db)):
     if item.saved:  # saving is a positive signal
         _record_feedback(db, item, FeedbackIn(feedback_type="like", scope="global"))
     rules = list(db.scalars(select(PreferenceRule)))
-    return _to_feed_item(item, rules)
+    return to_feed_item(item, rules, folder_names(db))
 
 
 def _target_for(item: ContentItem, scope: str) -> dict:

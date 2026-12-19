@@ -43,6 +43,38 @@ class ContentItem(Base):
     is_mock: Mapped[bool] = mapped_column(Boolean, default=False)
     is_duplicate: Mapped[bool] = mapped_column(Boolean, default=False)
     saved: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Memory
+    folder_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    hand_filed: Mapped[bool] = mapped_column(Boolean, default=False)  # you chose the folder; never auto-move
+    read: Mapped[bool] = mapped_column(Boolean, default=False)
+    manual_priority: Mapped[str | None] = mapped_column(String(4), nullable=True)  # P0..P3, set only by you
+
+
+class MemoryFolder(Base):
+    """A memory section: Friends, Celebrities, Gaming, or anything you create."""
+
+    __tablename__ = "memory_folders"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[str] = mapped_column(String(36), default="local")
+    name: Mapped[str] = mapped_column(String(80))
+    # Categories auto-filed here, e.g. ["gaming"]. People rules take precedence.
+    auto_categories: Mapped[list] = mapped_column(JSON, default=list)
+    position: Mapped[int] = mapped_column(default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class PersonRule(Base):
+    """'Always file posts from <author> into <folder>' (e.g. a friend into Friends)."""
+
+    __tablename__ = "person_rules"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[str] = mapped_column(String(36), default="local")
+    author: Mapped[str] = mapped_column(String(255))
+    platform: Mapped[str | None] = mapped_column(String(32), nullable=True)  # None = any platform
+    folder_id: Mapped[str] = mapped_column(String(36))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
 class Source(Base):

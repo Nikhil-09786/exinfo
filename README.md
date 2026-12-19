@@ -4,9 +4,16 @@
 YouTube and any website, ranks them with one global preference engine, and sinks what you don't want —
 on every platform at once.
 
-> **v0.3 — real sources + WhatsApp/Instagram capture.** 16 backend tests + 8 capture checks passing.
+> **v0.4 — memory sections, daily digest, Ask ExInfo, one-click start.** 24 backend tests + 8 capture checks passing.
 
 ## Features
+- **Memory sections** — Friends, Family, Celebrities, Career, Technology, Gaming, Travel + your own.
+  Posts file themselves by topic; tick *"Always file Priya's posts here"* once and every future post from
+  that person lands in Friends. Unread counts, mark read, your own P0–P3 priority on any post
+- **Daily digest** — "What did I miss?" for the last 24 h / 3 days / 7 days: counts per platform and
+  section, the most important posts, and opportunities
+- **Ask ExInfo** — "What have my friends been up to?", "Any internships this week?", "anything about 5G on
+  reddit today". Works with no key (lists matching posts); with an AI key it writes an answer citing them
 - **Real sources** (Sources tab): Reddit subreddits, YouTube channels, YouTube topic search, any RSS/Atom feed
 - **Auto-sync** every 30 min while running + "Sync now"; already-seen posts are never added twice
 - **Unified text feed** P1 → P4 across all platforms; Important / Saved / Pushed down tabs; search; platform filter
@@ -21,6 +28,11 @@ on every platform at once.
 
 **Needs:** Python 3.11+ ([python.org](https://www.python.org/downloads/) — on Windows tick "Add to PATH").
 
+**Easiest:** double-click **`start.bat`** (Windows) or run **`./start.sh`** (macOS/Linux).
+First run installs everything (a minute or two), then the dashboard opens at http://localhost:8000.
+Your data and settings are kept between updates — new versions upgrade the database automatically.
+
+Manual way:
 ```bash
 cd backend
 python -m venv .venv
@@ -34,8 +46,6 @@ uvicorn app.main:app --reload
 Open **http://localhost:8000** → **Sources** → try a quick-add (Hacker News, arXiv) — works with no keys.
 Then **Remove MOCK posts** once real ones arrive.
 
-> Upgrading from v0.1? Delete `backend/exinfo.db` once (new columns were added).
-
 ### Add Reddit (free, ~2 min)
 1. Log in to Reddit → https://www.reddit.com/prefs/apps → **create another app**
 2. Name `ExInfo`, type **script**, redirect uri `http://localhost:8000` → Create
@@ -46,6 +56,10 @@ Then **Remove MOCK posts** once real ones arrive.
 - **Channels: no key.** Channel page → About → Share → **Copy channel ID** (starts with `UC`) → paste.
 - **Topic search:** Google Cloud Console → new project → enable **YouTube Data API v3** → Credentials →
   Create API key → put in `YOUTUBE_API_KEY`. (Each search uses 100 of 10,000 free daily units.)
+
+### Optional: AI answers in Ask
+Put an Anthropic API key (console.anthropic.com → API keys, paid per use) in `LLM_API_KEY` in
+`backend/.env` and restart. Only the handful of posts that match your question are sent, never your whole feed.
 
 ### Load the Chrome extension
 `chrome://extensions` → **Developer mode** on → **Load unpacked** → pick `apps/extension`.
@@ -75,6 +89,10 @@ backend/app/
   main.py               app, dashboard, background sync
   api/routes.py         feed, content, feedback, preferences
   api/sources.py        sources CRUD, sync, clear mock data
+  api/memory.py         sections, filing, people rules, read state, manual priority
+  api/insights.py       daily digest, Ask ExInfo
+  memory.py             auto-filing logic (person > topic > unfiled; hand-filed never moves)
+  intelligence/ask.py   question parsing (time, section, platform), retrieval, optional AI answer
   connectors/           reddit.py, feeds.py (YouTube + RSS), registry.py
   intelligence/         classifier.py (category/summary/dedupe), ranker.py (scoring + learning)
   sync.py               pulls every active source into the feed
